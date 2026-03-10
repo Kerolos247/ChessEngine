@@ -1,0 +1,88 @@
+﻿using chess.AI.External;
+using chess.AI.Internal;
+using chess.Enum;
+using System.Threading.Tasks;
+
+namespace chess.Services
+{
+    public class AIService
+    {
+        private readonly StockfishEngine stockfish;
+        private readonly ChessAiEngine chessAI;
+
+        private int beginnerCounter = 0;
+        private int intermediateCounter = 0;
+
+        private const int BeginnerDepth = 5;
+        private const int IntermediateDepth = 8;
+
+        private const int BeginnerLimit = 4;
+        private const int IntermediateLimit = 6;
+
+        public AIService(ChessAiEngine chessAI, StockfishEngine stockfish)
+        {
+            this.chessAI = chessAI;
+            this.stockfish = stockfish;
+        }
+
+        public async Task<string> GetMoveAsync(string fen, AILevel level)
+        {
+            switch (level)
+            {
+                case AILevel.Beginner:
+                    return await GetBeginnerMoveAsync(fen);
+
+                case AILevel.Intermediate:
+                    return await GetIntermediateMoveAsync(fen);
+
+                case AILevel.CandidateMaster:
+                    return await GetCandidateMasterMoveAsync(fen);
+
+                case AILevel.Grandmaster:
+                    return await GetGrandmasterMoveAsync(fen);
+
+                default:
+                    return await stockfish.GetBestMoveAsync(fen);
+            }
+        }
+
+        private async Task<string> GetBeginnerMoveAsync(string fen)
+        {
+            beginnerCounter++;
+
+            if (beginnerCounter >= BeginnerLimit)
+            {
+                beginnerCounter = 0;
+                return chessAI.GetBestMove();
+            }
+
+            return await stockfish.GetBestMoveAsync(fen, BeginnerDepth);
+        }
+
+        private async Task<string> GetIntermediateMoveAsync(string fen)
+        {
+            intermediateCounter++;
+
+            if (intermediateCounter >= IntermediateLimit)
+            {
+                intermediateCounter = 0;
+                return chessAI.GetBestMove();
+            }
+
+            return await stockfish.GetBestMoveAsync(fen,IntermediateDepth);
+        }
+
+        private async Task<string> GetCandidateMasterMoveAsync(string fen)
+        {
+            return await stockfish.GetBestMoveAsync(fen);
+        }
+        private async Task<string> GetGrandmasterMoveAsync(string fen)
+        {
+            return await stockfish.GetBestMoveAsync(fen,depth:25);
+        }
+        public void Dispose()
+        {
+            stockfish.Dispose();
+        }
+    }
+}
