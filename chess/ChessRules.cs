@@ -28,6 +28,7 @@ namespace chess
 
         public bool IsCheckMate(Player player)
         { 
+            
             return game.IsCheckmated(player);
         }
        

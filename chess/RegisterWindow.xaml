@@ -1,0 +1,84 @@
+﻿<Window x:Class="chess.RegisterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Chess Register" Height="580" Width="500" 
+        WindowStartupLocation="CenterScreen"
+        Background="#FF1E1E2D" ResizeMode="NoResize">
+
+    <Grid>
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FF0F0F1A" Offset="0"/>
+                <GradientStop Color="#FF252545" Offset="1"/>
+            </LinearGradientBrush>
+        </Grid.Background>
+
+        <Border CornerRadius="25" Background="#FF2E2E4D" Padding="30" Width="380" Height="500"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="20" Color="Black" Opacity="0.4" ShadowDepth="5"/>
+            </Border.Effect>
+
+            <StackPanel>
+                <TextBlock Text="👤" Foreground="White" FontSize="35" HorizontalAlignment="Center" Margin="0,-10,0,0"/>
+                <TextBlock Text="CREATE ACCOUNT" Foreground="White" FontSize="22" FontWeight="ExtraBold"
+                           HorizontalAlignment="Center" Margin="0,5,0,20"/>
+
+                <TextBlock Text="Username" Foreground="#FFB0B0C0" FontSize="12" Margin="5,0,5,5" FontWeight="SemiBold"/>
+                <Border CornerRadius="10" Background="#FF3D3D5C" Margin="0,0,0,12" BorderThickness="1" BorderBrush="#FF4E4E6E">
+                    <TextBox Name="UsernameBox" Height="38" Padding="10,0" VerticalContentAlignment="Center"
+                             Background="Transparent" Foreground="White" BorderThickness="0" FontSize="14" CaretBrush="White"/>
+                </Border>
+
+                <TextBlock Text="Password" Foreground="#FFB0B0C0" FontSize="12" Margin="5,0,5,5" FontWeight="SemiBold"/>
+                <Border CornerRadius="10" Background="#FF3D3D5C" Margin="0,0,0,12" BorderThickness="1" BorderBrush="#FF4E4E6E">
+                    <PasswordBox Name="PasswordBox" Height="38" Padding="10,0" VerticalContentAlignment="Center"
+                                 Background="Transparent" Foreground="White" BorderThickness="0" FontSize="14" CaretBrush="White"/>
+                </Border>
+
+                <TextBlock Text="Confirm Password" Foreground="#FFB0B0C0" FontSize="12" Margin="5,0,5,5" FontWeight="SemiBold"/>
+                <Border CornerRadius="10" Background="#FF3D3D5C" Margin="0,0,0,5" BorderThickness="1" BorderBrush="#FF4E4E6E">
+                    <PasswordBox Name="ConfirmBox" Height="38" Padding="10,0" VerticalContentAlignment="Center"
+                                 Background="Transparent" Foreground="White" BorderThickness="0" FontSize="14" CaretBrush="White"/>
+                </Border>
+
+                <TextBlock Name="ErrorText" Foreground="#FFFF5555" FontSize="11" FontWeight="Medium" 
+                           Height="25" Margin="5,2,0,5" TextAlignment="Center"/>
+
+                <StackPanel Margin="0,5,0,0">
+
+                    <Button Width="280" Height="45" Margin="5" Click="Register_Click" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="{x:Type Button}">
+                                <Border x:Name="btnBorder" Background="#FF3E8EDE" CornerRadius="12">
+                                    <TextBlock Text="REGISTER NOW" HorizontalAlignment="Center" VerticalAlignment="Center" 
+                                               Foreground="White" FontSize="13" FontWeight="Bold"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="btnBorder" Property="Background" Value="#FF5EA5FF"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                    <Button Margin="0,15,0,0" Click="BackToLogin_Click" Cursor="Hand" Background="Transparent" BorderThickness="0">
+                        <Button.Template>
+                            <ControlTemplate TargetType="{x:Type Button}">
+                                <TextBlock x:Name="txt" Text="Already have an account? Login" HorizontalAlignment="Center" VerticalAlignment="Center" 
+                                           Foreground="#FF3E8EDE" FontSize="12" FontWeight="SemiBold" TextDecorations="Underline"/>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="txt" Property="Foreground" Value="White"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

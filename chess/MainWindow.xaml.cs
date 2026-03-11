@@ -55,9 +55,9 @@ namespace chess
 
         private async void MainWindow_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            
+
             string fen = BoardUI.BoardToFEN();
-            string bestmove = await AIService.GetMoveAsync(fen, AILevel.Grandmaster);
+            string bestmove = await AIService.GetMoveAsync(fen, AILevel.CandidateMaster);
             string from = bestmove.Substring(0, 2);
             string to = bestmove.Substring(2, 2);
             BoardUI.TryMove(from, to);
@@ -71,6 +71,7 @@ namespace chess
         private void Timer_Tick(object sender, EventArgs e)
         {
             UpdateCheckHighlight();
+            
         }
 
         private void UpdateCheckHighlight()

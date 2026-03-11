@@ -14,11 +14,11 @@ namespace chess
         private Rectangle[,] tiles;
         private TextBlock[,] pieces;
         private string selectedSquare = null;
-        private ChessRules game;
+        private ChessRules Rules;
         private Player currentPlayer;
 
 
-        public BoardUI(Canvas canvas, ChessRules game)
+        public BoardUI(Canvas canvas, ChessRules Rules)
         {
             this.ChessCanvas = canvas;
             this.tiles = new Rectangle[8, 8];
@@ -27,7 +27,7 @@ namespace chess
             DrawBoard();
             DrawInitialPosition();
 
-            this.game = game;
+            this.Rules = Rules;
             this.currentPlayer = Player.White;
         }
 
@@ -47,6 +47,15 @@ namespace chess
             }
             return null;
         }
+        private Rectangle CreateTile(int row, int col, Brush color1, Brush color2)
+        {
+            return new Rectangle
+            {
+                Width = TileSize,
+                Height = TileSize,
+                Fill = (row + col) % 2 == 0 ? color1 : color2
+            };
+        }
 
         private void DrawBoard()
         {
@@ -54,12 +63,14 @@ namespace chess
             {
                 for (int col = 0; col < 8; col++)
                 {
-                    Rectangle tile = new Rectangle
-                    {
-                        Width = TileSize,
-                        Height = TileSize,
-                        Fill = (row + col) % 2 == 0 ? Brushes.Beige : Brushes.SaddleBrown
-                    };
+                    //Board Drawing with alternating colors
+
+
+                    //Rectangle tile = CreateTile(row, col, Brushes.Bisque, Brushes.ForestGreen);
+                    Rectangle tile = CreateTile(row, col, Brushes.Beige, Brushes.SaddleBrown);
+                    //Rectangle tile = CreateTile(row, col, Brushes.Wheat, Brushes.DarkGoldenrod);
+                    //Rectangle tile = CreateTile(row, col, Brushes.LightBlue, Brushes.SteelBlue);
+                    //Rectangle tile = CreateTile(row, col, Brushes.Bisque, Brushes.Peru);
 
                     Canvas.SetLeft(tile, col * TileSize);
                     Canvas.SetTop(tile, row * TileSize);
@@ -70,7 +81,7 @@ namespace chess
                     {
                         Width = TileSize,
                         Height = TileSize,
-                        FontSize = TileSize * 0.9,
+                        FontSize = TileSize * 0.7,
                         FontWeight = FontWeights.Bold,
                         TextAlignment = TextAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center
@@ -123,6 +134,7 @@ namespace chess
                 TryMove(selectedSquare, square);
                 ClearHighlights();
                 selectedSquare = null;
+
             }
         }
 
@@ -135,28 +147,68 @@ namespace chess
                 int toCol = to[0] - 'a';
                 int toRow = 8 - (to[1] - '0');
 
-                pieces[toRow, toCol].Text = pieces[fromRow, fromCol].Text;
+                string piece = pieces[fromRow, fromCol].Text;
+
+               
+                if (piece == "♔" && from == "e1" && to == "g1") 
+                {
+                    pieces[7, 5].Text = pieces[7, 7].Text;
+                    pieces[7, 7].Text = "";
+                }
+                else if (piece == "♔" && from == "e1" && to == "c1") 
+                {
+                    pieces[7, 3].Text = pieces[7, 0].Text;
+                    pieces[7, 0].Text = "";
+                }
+                else if (piece == "♚" && from == "e8" && to == "g8") 
+                {
+                    pieces[0, 5].Text = pieces[0, 7].Text;
+                    pieces[0, 7].Text = "";
+                }
+                else if (piece == "♚" && from == "e8" && to == "c8")
+                {
+                    pieces[0, 3].Text = pieces[0, 0].Text;
+                    pieces[0, 0].Text = "";
+                }
+
+              
+                pieces[toRow, toCol].Text = piece;
                 pieces[fromRow, fromCol].Text = "";
             });
         }
 
         private void Highlight(int row, int col, bool on)
         {
-            tiles[row, col].Stroke = on ? Brushes.Red : null;
-            tiles[row, col].StrokeThickness = on ? 3 : 0;
+            if (on)
+            {
+                tiles[row, col].Stroke = Brushes.Red;
+                tiles[row, col].StrokeThickness = 3;
+            }
+            else
+            {
+                tiles[row, col].Stroke = null;
+                tiles[row, col].StrokeThickness = 0;
+            }
         }
 
         public void TryMove(string from, string to)
         {
-            if (!game.IsMoveValid(from, to, currentPlayer))
+            if (!Rules.IsMoveValid(from, to, currentPlayer))
             {
                 
                 return;
             }
-            game.MakeMove(from, to, currentPlayer);
+            Rules.MakeMove(from, to, currentPlayer);
             MovePieceUI(from, to);
 
-            currentPlayer = currentPlayer == Player.White ? Player.Black : Player.White;
+            if (currentPlayer == Player.White)
+            {
+                currentPlayer = Player.Black;
+            }
+            else
+            {
+                currentPlayer = Player.White;
+            }
         }
 
        
@@ -184,13 +236,24 @@ namespace chess
                     }
                 }
                 if (emptyCount > 0)
+                {
                     fen += emptyCount.ToString();
+                }
 
                 if (row != 7)
+                {
                     fen += "/";
+                }
             }
 
-            fen += " " + (currentPlayer == Player.White ? "w" : "b");
+            if (currentPlayer == Player.White)
+            {
+                fen += " w";
+            }
+            else
+            {
+                fen += " b";
+            }
             fen += " KQkq - 0 1";
             return fen;
         }
@@ -219,8 +282,12 @@ namespace chess
         private void ClearHighlights()
         {
             for (int r = 0; r < 8; r++)
+            {
                 for (int c = 0; c < 8; c++)
+                {
                     Highlight(r, c, false);
+                }
+            }
         }
 
         public string GetPieceAt(int row, int col)
@@ -257,12 +324,12 @@ namespace chess
 
         public ChessRules GetGame()
         {
-            return game;
+            return Rules;
         }
 
         public bool IsMoveValid(string from, string to, Player player)
         {
-            return game.IsMoveValid(from, to, player);
+            return Rules.IsMoveValid(from, to, player);
         }
 
         public void MakeMoveForAI(string from, string to)
