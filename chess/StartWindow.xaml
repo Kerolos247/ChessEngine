@@ -1,0 +1,40 @@
+﻿<Window x:Class="chess.StartWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Chess - Select Time" Height="500" Width="450" 
+        WindowStartupLocation="CenterScreen" Background="#161512" ResizeMode="NoResize">
+
+    <Grid Margin="20">
+        <StackPanel>
+            <TextBlock Text="CHOOSE YOUR FORMAT" Foreground="#BABABA" FontSize="18" 
+                       FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+            <TextBlock Text="Bullet ⚡" Foreground="#E0B115" Margin="5,10,0,5" FontWeight="SemiBold"/>
+            <UniformGrid Columns="2">
+                <Button Content="1 Minute" Click="TimeBtn_Click" Tag="1" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+                <Button Content="2 Minutes" Click="TimeBtn_Click" Tag="2" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+            </UniformGrid>
+
+            <TextBlock Text="Blitz 🔥" Foreground="#E0B115" Margin="5,10,0,5" FontWeight="SemiBold"/>
+            <UniformGrid Columns="2">
+                <Button Content="3 Minutes" Click="TimeBtn_Click" Tag="3" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+                <Button Content="5 Minutes" Click="TimeBtn_Click" Tag="5" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+            </UniformGrid>
+
+            <TextBlock Text="Rapid ⏱️" Foreground="#E0B115" Margin="5,10,0,5" FontWeight="SemiBold"/>
+            <UniformGrid Columns="2">
+                <Button Content="10 Minutes" Click="TimeBtn_Click" Tag="10" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+                <Button Content="15 Minutes" Click="TimeBtn_Click" Tag="15" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+                <Button Content="20 Minutes" Click="TimeBtn_Click" Tag="20" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+                <Button Content="30 Minutes" Click="TimeBtn_Click" Tag="30" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+            </UniformGrid>
+
+            <TextBlock Text="Classical 🐢" Foreground="#E0B115" Margin="5,10,0,5" FontWeight="SemiBold"/>
+            <UniformGrid Columns="2">
+                <Button Content="60 Minutes" Click="TimeBtn_Click" Tag="60" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+                <Button Content="90 Minutes" Click="TimeBtn_Click" Tag="90" Margin="5" Height="35" Background="#262421" Foreground="White"/>
+            </UniformGrid>
+
+        </StackPanel>
+    </Grid>
+</Window>

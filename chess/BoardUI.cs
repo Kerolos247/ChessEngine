@@ -64,13 +64,12 @@ namespace chess
                 for (int col = 0; col < 8; col++)
                 {
                     //Board Drawing with alternating colors
-
-
-                    //Rectangle tile = CreateTile(row, col, Brushes.Bisque, Brushes.ForestGreen);
-                    Rectangle tile = CreateTile(row, col, Brushes.Beige, Brushes.SaddleBrown);
+                    Rectangle tile = CreateTile(row, col, Brushes.Beige, Brushes.DarkRed);
+                    //Rectangle tile = CreateTile(row, col, Brushes.Ivory, Brushes.Firebrick);
                     //Rectangle tile = CreateTile(row, col, Brushes.Wheat, Brushes.DarkGoldenrod);
                     //Rectangle tile = CreateTile(row, col, Brushes.LightBlue, Brushes.SteelBlue);
                     //Rectangle tile = CreateTile(row, col, Brushes.Bisque, Brushes.Peru);
+                    //Rectangle tile = CreateTile(row, col, Brushes.Bisque, Brushes.ForestGreen);
 
                     Canvas.SetLeft(tile, col * TileSize);
                     Canvas.SetTop(tile, row * TileSize);
@@ -345,5 +344,6 @@ namespace chess
             SetPieceAt(toRow, toCol,piece);
             SetPieceAt(fromRow, fromCol, "");
         }
+        
     }
 }

@@ -1,7 +1,32 @@
 ﻿<Window x:Class="chess.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Chess WPF" Height="520" Width="520"
-        ResizeMode="NoResize">
-    <Canvas Name="ChessCanvas" Background="Gray"/>
+        Title="Chess" Height="600" Width="850" ResizeMode="NoResize">
+
+    <Grid Background="#161512">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="520"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Canvas Name="ChessCanvas" Grid.Column="0" Background="#262421"/>
+
+        <StackPanel Grid.Column="1" Margin="10">
+
+            <Border Background="White" Padding="10" Margin="0,0,0,10">
+                <TextBlock Name="TopTimerText" Text="15:00" FontSize="40" HorizontalAlignment="Center"/>
+            </Border>
+
+            <Border Background="#629924" Padding="5" Margin="0,0,0,10">
+                <TextBlock Text="" Foreground="White" HorizontalAlignment="Center"/>
+            </Border>
+
+            
+
+            <Border Background="White" Padding="10" VerticalAlignment="Bottom">
+                <TextBlock Name="BottomTimerText" Text="15:00" FontSize="40" HorizontalAlignment="Center"/>
+            </Border>
+
+        </StackPanel>
+    </Grid>
 </Window>

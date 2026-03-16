@@ -16,8 +16,8 @@ namespace chess
 
             if (!string.IsNullOrEmpty(username) && !string.IsNullOrEmpty(password))
             {
-                // لو هتحقق من DB هنا تحط الكود بتاعك
-                MainWindow mainWindow = new MainWindow();
+              
+                StartWindow mainWindow = new StartWindow();
                 mainWindow.Show();
                 this.Close();
             }

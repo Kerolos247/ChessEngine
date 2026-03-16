@@ -22,40 +22,66 @@ namespace chess
         StockfishEngine stockfish;
         AIService AIService;
 
-        public MainWindow()
+       
+        private DispatcherTimer gameClock;
+        private int whiteTime;
+        private int blackTime;
+        
+
+        public MainWindow(int Minutes)
         {
-
             InitializeComponent();
-            //Run Stockfish from the specified path
             stockfish = new StockfishEngine(@"D:\Downloads\stockfish-windows-x86-64-avx2\stockfish\stockfish-windows-x86-64-avx2.exe");
-
-            // Initialize the chess game and UI
             BoardUI = new BoardUI(ChessCanvas, game);
-
-            //AI setup
             Ai = new ChessAiEngine(BoardUI, Player.Black);
-
-            //Initialize Animation the Check and Checkmate Crosshair
             crosshairControl = new Crosshair(ChessCanvas);
-            //AI Service setup
             AIService = new AIService(Ai, stockfish);
 
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromMilliseconds(50);
             timer.Tick += Timer_Tick;
             timer.Start();
+
+           
+            gameClock = new DispatcherTimer();
+            gameClock.Interval = TimeSpan.FromSeconds(1);
+            gameClock.Tick += GameClock_Tick;
+            gameClock.Start();
+            SetGameTime(Minutes);
+
             MouseDown += MainWindow_MouseDown;
             KeyDown += MainWindow_KeyDown;
-
-            // ===== Added line to dispose AIService when window closes =====
             this.Closed += (s, e) => AIService.Dispose();
+        }
+        private void SetGameTime(int minutes)
+        {
+            whiteTime = minutes * 60;
+            blackTime = minutes * 60;
+
+           
+            BottomTimerText.Text = TimeSpan.FromSeconds(whiteTime).ToString(@"mm\:ss");
+            TopTimerText.Text = TimeSpan.FromSeconds(blackTime).ToString(@"mm\:ss");
         }
 
 
+        private void GameClock_Tick(object sender, EventArgs e)
+        {
+            Player CurrentPlayer = game.CurrentPlayer();
+            if (CurrentPlayer == Player.White)
+            {
+                if (whiteTime > 0) 
+                    whiteTime--;
+            }
+            else
+            {
+                if (blackTime > 0) blackTime--;
+            }
+            BottomTimerText.Text = TimeSpan.FromSeconds(whiteTime).ToString(@"mm\:ss");
+            TopTimerText.Text = TimeSpan.FromSeconds(blackTime).ToString(@"mm\:ss");
+        }
 
         private async void MainWindow_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-
             string fen = BoardUI.BoardToFEN();
             string bestmove = await AIService.GetMoveAsync(fen, AILevel.CandidateMaster);
             string from = bestmove.Substring(0, 2);
@@ -72,6 +98,8 @@ namespace chess
         {
             UpdateCheckHighlight();
             
+
+
         }
 
         private void UpdateCheckHighlight()
@@ -79,7 +107,6 @@ namespace chess
             crosshairControl.CrosshairImage.Visibility = Visibility.Hidden;
             crosshairControl.Arrow.Visibility = Visibility.Hidden;
 
-            // ===== CHECK =====
             if (game.IsInCheck(Player.White))
             {
                 string square = BoardUI.GetKingSquare(Player.White);
@@ -91,21 +118,44 @@ namespace chess
                 crosshairControl.MoveCrosshairTo(square);
             }
 
-            // ===== CHECKMATE =====
             if (game.IsCheckMate(Player.White))
             {
                 string square = BoardUI.GetKingSquare(Player.White);
                 crosshairControl.MoveArrowCheckmate(square);
+                gameClock.Stop(); 
             }
             else if (game.IsCheckMate(Player.Black))
             {
                 string square = BoardUI.GetKingSquare(Player.Black);
                 crosshairControl.MoveArrowCheckmate(square);
+                gameClock.Stop(); 
             }
+
             if (game.IsDraw())
             {
+                gameClock.Stop();
                 MessageBox.Show("The game is a draw!");
             }
+            if (whiteTime == 0)
+            {
+                timer.Stop();
+                gameClock.Stop();
+                MessageBox.Show("Black wins on time!");
+                StartWindow mainWindow = new StartWindow();
+                mainWindow.Show();
+                this.Close();
+
+            }
+            else if (blackTime == 0)
+            {
+                timer.Stop();
+                gameClock.Stop();
+                MessageBox.Show("White wins on time!");
+                StartWindow mainWindow = new StartWindow();
+                mainWindow.Show();
+                this.Close();
+            }
+
         }
     }
 }
