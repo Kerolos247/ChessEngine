@@ -36,7 +36,7 @@ namespace chess.AI.External
         private void WaitFor(string text)
         {
             string line;
-            while ((line = engine.StandardOutput.ReadLine()) != null)
+             while ((line = engine.StandardOutput.ReadLine()) != null)
             {
                 if (line.Contains(text)) break;
             }

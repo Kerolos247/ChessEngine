@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using ChessDotNet;
 
-namespace chess
+namespace chess.UI.Controls
 {
     public class BoardUI
     {
@@ -15,20 +15,22 @@ namespace chess
         private TextBlock[,] pieces;
         private string selectedSquare = null;
         private ChessRules Rules;
-        private Player currentPlayer;
+        public Player currentPlayer;
+        private int boardNumber;
 
 
-        public BoardUI(Canvas canvas, ChessRules Rules)
+        public BoardUI(Canvas canvas, ChessRules Rules, int boardNumber)
         {
-            this.ChessCanvas = canvas;
-            this.tiles = new Rectangle[8, 8];
-            this.pieces = new TextBlock[8, 8];
+            ChessCanvas = canvas;
+            tiles = new Rectangle[8, 8];
+            pieces = new TextBlock[8, 8];
+            this.boardNumber = boardNumber;
 
             DrawBoard();
             DrawInitialPosition();
 
             this.Rules = Rules;
-            this.currentPlayer = Player.White;
+            currentPlayer = Player.White;
         }
 
         public string? GetKingSquare(Player player)
@@ -63,14 +65,27 @@ namespace chess
             {
                 for (int col = 0; col < 8; col++)
                 {
-                    //Board Drawing with alternating colors
-                    Rectangle tile = CreateTile(row, col, Brushes.Beige, Brushes.DarkRed);
-                    //Rectangle tile = CreateTile(row, col, Brushes.Ivory, Brushes.Firebrick);
-                    //Rectangle tile = CreateTile(row, col, Brushes.Wheat, Brushes.DarkGoldenrod);
-                    //Rectangle tile = CreateTile(row, col, Brushes.LightBlue, Brushes.SteelBlue);
-                    //Rectangle tile = CreateTile(row, col, Brushes.Bisque, Brushes.Peru);
-                    //Rectangle tile = CreateTile(row, col, Brushes.Bisque, Brushes.ForestGreen);
+                    Rectangle tile;
+                    if (boardNumber == 1)
+                    {
+                        var lightColor = (Brush)new BrushConverter().ConvertFromString("#FDF5E6");
+                        var darkColor = (Brush)new BrushConverter().ConvertFromString("#8B4513");
 
+                        tile = CreateTile(row, col, lightColor, darkColor);
+                    }
+                    else if (boardNumber == 2)
+                    {
+                        tile = CreateTile(row, col, Brushes.Ivory, Brushes.Firebrick);
+                    }
+                    else if (boardNumber == 3)
+                    {
+
+                        tile = CreateTile(row, col, Brushes.Bisque, Brushes.ForestGreen);
+                    }
+                    else
+                    {
+                        tile = CreateTile(row, col, Brushes.LightBlue, Brushes.SteelBlue);
+                    }
                     Canvas.SetLeft(tile, col * TileSize);
                     Canvas.SetTop(tile, row * TileSize);
                     ChessCanvas.Children.Add(tile);
@@ -86,13 +101,13 @@ namespace chess
                         VerticalAlignment = VerticalAlignment.Center
                     };
 
-                    
+
                     Canvas.SetLeft(piece, col * TileSize);
                     Canvas.SetTop(piece, row * TileSize);
-                   
+
                     ChessCanvas.Children.Add(piece);
                     pieces[row, col] = piece;
-                   
+
 
                     tile.MouseLeftButtonUp += Tile_Click;
                     piece.MouseLeftButtonUp += Tile_Click;
@@ -148,18 +163,18 @@ namespace chess
 
                 string piece = pieces[fromRow, fromCol].Text;
 
-               
-                if (piece == "♔" && from == "e1" && to == "g1") 
+
+                if (piece == "♔" && from == "e1" && to == "g1")
                 {
                     pieces[7, 5].Text = pieces[7, 7].Text;
                     pieces[7, 7].Text = "";
                 }
-                else if (piece == "♔" && from == "e1" && to == "c1") 
+                else if (piece == "♔" && from == "e1" && to == "c1")
                 {
                     pieces[7, 3].Text = pieces[7, 0].Text;
                     pieces[7, 0].Text = "";
                 }
-                else if (piece == "♚" && from == "e8" && to == "g8") 
+                else if (piece == "♚" && from == "e8" && to == "g8")
                 {
                     pieces[0, 5].Text = pieces[0, 7].Text;
                     pieces[0, 7].Text = "";
@@ -170,7 +185,7 @@ namespace chess
                     pieces[0, 0].Text = "";
                 }
 
-              
+
                 pieces[toRow, toCol].Text = piece;
                 pieces[fromRow, fromCol].Text = "";
             });
@@ -194,7 +209,7 @@ namespace chess
         {
             if (!Rules.IsMoveValid(from, to, currentPlayer))
             {
-                
+
                 return;
             }
             Rules.MakeMove(from, to, currentPlayer);
@@ -210,7 +225,7 @@ namespace chess
             }
         }
 
-       
+
         public string BoardToFEN()
         {
             string fen = "";
@@ -257,7 +272,7 @@ namespace chess
             return fen;
         }
 
-       
+
         private char GetFenChar(string piece)
         {
             return piece switch
@@ -341,9 +356,9 @@ namespace chess
 
             string piece = GetPieceAt(fromRow, fromCol);
 
-            SetPieceAt(toRow, toCol,piece);
+            SetPieceAt(toRow, toCol, piece);
             SetPieceAt(fromRow, fromCol, "");
         }
-        
+
     }
 }

@@ -74,11 +74,13 @@ namespace chess.Services
 
         private async Task<string> GetCandidateMasterMoveAsync(string fen)
         {
-            return await stockfish.GetBestMoveAsync(fen);
+           
+            return await stockfish.GetBestMoveAsync(fen, movetimeMs: 300);
         }
         private async Task<string> GetGrandmasterMoveAsync(string fen)
         {
-            return await stockfish.GetBestMoveAsync(fen,depth:25);
+           
+            return await stockfish.GetBestMoveAsync(fen, movetimeMs: 500);
         }
         public void Dispose()
         {

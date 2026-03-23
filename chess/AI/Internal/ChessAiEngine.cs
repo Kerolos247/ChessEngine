@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
+using chess.UI.Controls;
 using ChessDotNet;
 
 namespace chess.AI.Internal
@@ -287,7 +288,7 @@ namespace chess.AI.Internal
 
         private BoardUI CloneBoard(BoardUI original)
         {
-            BoardUI copy = new BoardUI(new Canvas(), original.GetGame());
+            BoardUI copy = new BoardUI(new Canvas(), original.GetGame(),-1);
             for (int r = 0; r < 8; r++)
                 for (int c = 0; c < 8; c++)
                     copy.SetPieceAt(r, c, original.GetPieceAt(r, c));

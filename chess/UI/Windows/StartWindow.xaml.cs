@@ -25,15 +25,21 @@ namespace chess
         }
         private void TimeBtn_Click(object sender, RoutedEventArgs e)
         {
-            // بناخد الوقت من خاصية الـ Tag اللي كتبناها في الـ XAML
             int selectedMinutes = int.Parse(((Button)sender).Tag.ToString());
 
-            // بنفتح الـ MainWindow ونبعت لها الوقت
-            MainWindow gameWindow = new MainWindow(selectedMinutes);
-            gameWindow.Show();
+            BoardPickerWindow picker = new BoardPickerWindow();
 
-            // بنقفل نافذة الاختيار
-            this.Close();
+            if (picker.ShowDialog() == true)
+            {
+                // بناخد رقم اللوحة (1 أو 2 أو 3 أو 4)
+                int boardId = picker.SelectedBoardNumber;
+
+                // بنفتح الـ MainWindow ونبعت لها الوقت ورقم اللوحة
+                MainWindow gameWindow = new MainWindow(selectedMinutes, boardId);
+                gameWindow.Show();
+
+                this.Close();
+            }
         }
     }
 }
