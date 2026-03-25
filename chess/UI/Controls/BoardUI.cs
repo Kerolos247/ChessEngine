@@ -35,19 +35,7 @@ namespace chess.UI.Controls
 
         public string? GetKingSquare(Player player)
         {
-            for (int r = 0; r < 8; r++)
-            {
-                for (int c = 0; c < 8; c++)
-                {
-                    string sq = $"{(char)('a' + c)}{8 - r}";
-                    string piece = pieces[r, c].Text;
-                    if (player == Player.White && piece == "♔")
-                        return sq;
-                    if (player == Player.Black && piece == "♚")
-                        return sq;
-                }
-            }
-            return null;
+            return BoardGeometry.GetKingSquare(player, pieces);
         }
         private Rectangle CreateTile(int row, int col, Brush color1, Brush color2)
         {

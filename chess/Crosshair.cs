@@ -15,9 +15,6 @@ namespace chess
         private int crosshairOffset = 1;
         private int arrowOffset = 1;
         private bool isForward = true;
-
-       
-        private readonly Canvas canvas;
         private readonly Image crosshair;
         private readonly Image arrow;
 
@@ -28,57 +25,41 @@ namespace chess
        
         public Crosshair(Canvas canvas)
         {
-            this.canvas = canvas;
-
-            crosshair = CreateImage("Crosshair.png");
-            arrow = CreateImage("Arrow.png");
+            crosshair =ImageFactory.Create("Crosshair.png");
+            arrow =ImageFactory.Create("Arrow.png");
 
             canvas.Children.Add(crosshair);
             canvas.Children.Add(arrow);
         }
 
-        
-        public void MoveCrosshairTo(string square)
+
+        public void MovementCrosshair(string square)
         {
-            var (col, row) = ParseSquare(square);
-            UpdateCrosshairDirection();
-            Draw(crosshair,x: col * CellSize + crosshairOffset,y: row * CellSize);
+            
+            var (col, row) = BoardGeometry.SquareToCanvas(square);
+            MoveCrosshair();
+            Draw(crosshair, x: col * CellSize + crosshairOffset, y: row * CellSize);
             crosshair.Visibility = Visibility.Visible;
         }
-
-        public void MoveArrowCheckmate(string square)
+        public void HideCrosshair()
         {
-            var (col, row) = ParseSquare(square);
-            UpdateArrowOffset(col * CellSize - 30);
+            CrosshairImage.Visibility = Visibility.Hidden;
+            Arrow.Visibility = Visibility.Hidden;
+        }
+        public void MovementArrow(string square)
+        {
+           
+            var (col, row) = BoardGeometry.SquareToCanvas(square);
+            MoveArrow(col * CellSize - 30);
             Draw(arrow,x: arrowOffset,y: row * CellSize + ArrowYOffset);
             arrow.Visibility = Visibility.Visible;
         }
-
-        private Image CreateImage(string fileName)
-        {
-            return new Image
-            {
-                Source = new BitmapImage(new Uri($"pack://application:,,,/Images/{fileName}")),
-                Width = 40,
-                Height = 40,
-                Visibility = Visibility.Hidden
-            };
-        }
-
         private void Draw(Image image, int x, int y)
         {
             Canvas.SetLeft(image, x+10);
             Canvas.SetTop(image, y);
         }
-
-        private (int col, int row) ParseSquare(string square)
-        {
-            int col = square[0] - 'a';
-            int row = 8 - (square[1] - '0');
-            return (col, row);
-        }
-
-        private void UpdateCrosshairDirection()
+        private void MoveCrosshair()
         {
             if (isForward)
             {
@@ -94,7 +75,7 @@ namespace chess
             }
         }
 
-        private void UpdateArrowOffset(int targetX)
+        private void MoveArrow(int targetX)
         {
             if (arrowOffset < targetX)
                 arrowOffset += 20;

@@ -24,7 +24,6 @@ namespace chess.Services
             this.chessAI = chessAI;
             this.stockfish = stockfish;
         }
-
         public async Task<string> GetMoveAsync(string fen, AILevel level)
         {
             switch (level)
@@ -45,32 +44,43 @@ namespace chess.Services
                     return await stockfish.GetBestMoveAsync(fen);
             }
         }
-
+        public async Task<string> AiMy(string fen)
+        {
+            return chessAI.GetBestMove();
+        }
         private async Task<string> GetBeginnerMoveAsync(string fen)
         {
-            beginnerCounter++;
-
-            if (beginnerCounter >= BeginnerLimit)
-            {
-                beginnerCounter = 0;
-                return chessAI.GetBestMove();
-            }
-
-            return await stockfish.GetBestMoveAsync(fen, BeginnerDepth);
+            return await stockfish.GetBestMoveAsync(fen, movetimeMs: 10);
         }
-
         private async Task<string> GetIntermediateMoveAsync(string fen)
         {
-            intermediateCounter++;
-
-            if (intermediateCounter >= IntermediateLimit)
-            {
-                intermediateCounter = 0;
-                return chessAI.GetBestMove();
-            }
-
-            return await stockfish.GetBestMoveAsync(fen,IntermediateDepth);
+            return await stockfish.GetBestMoveAsync(fen, movetimeMs: 20);
         }
+        //private async Task<string> GetBeginnerMoveAsync(string fen)
+        //{
+        //    beginnerCounter++;
+
+        //    if (beginnerCounter >= BeginnerLimit)
+        //    {
+        //        beginnerCounter = 0;
+        //        return chessAI.GetBestMove();
+        //    }
+
+        //    return await stockfish.GetBestMoveAsync(fen,movetimeMs:25);
+        //}
+
+        //private async Task<string> GetIntermediateMoveAsync(string fen)
+        //{
+        //    intermediateCounter++;
+
+        //    if (intermediateCounter >= IntermediateLimit)
+        //    {
+        //        intermediateCounter = 0;
+        //        return chessAI.GetBestMove();
+        //    }
+
+        //    return await stockfish.GetBestMoveAsync(fen,movetimeMs:50);
+        //}
 
         private async Task<string> GetCandidateMasterMoveAsync(string fen)
         {
