@@ -56,6 +56,21 @@ namespace chess.Services
         {
             return await stockfish.GetBestMoveAsync(fen, movetimeMs: 20);
         }
+        
+        private async Task<string> GetCandidateMasterMoveAsync(string fen)
+        {
+           
+            return await stockfish.GetBestMoveAsync(fen, movetimeMs: 25);
+        }
+        private async Task<string> GetGrandmasterMoveAsync(string fen)
+        {
+           
+            return await stockfish.GetBestMoveAsync(fen, movetimeMs: 30);
+        }
+        public void Dispose()
+        {
+            stockfish.Dispose();
+        }
         //private async Task<string> GetBeginnerMoveAsync(string fen)
         //{
         //    beginnerCounter++;
@@ -82,19 +97,5 @@ namespace chess.Services
         //    return await stockfish.GetBestMoveAsync(fen,movetimeMs:50);
         //}
 
-        private async Task<string> GetCandidateMasterMoveAsync(string fen)
-        {
-           
-            return await stockfish.GetBestMoveAsync(fen, movetimeMs: 300);
-        }
-        private async Task<string> GetGrandmasterMoveAsync(string fen)
-        {
-           
-            return await stockfish.GetBestMoveAsync(fen, movetimeMs: 500);
-        }
-        public void Dispose()
-        {
-            stockfish.Dispose();
-        }
     }
 }

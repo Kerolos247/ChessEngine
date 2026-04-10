@@ -8,29 +8,34 @@ namespace chess
 {
     public partial class BoardPickerWindow : Window
     {
-        // هذه الخاصية هي التي ستقرأها من النافذة الأخرى (تعطي 1 أو 2 أو 3 أو 4)
+        // الرقم المختار من اللوحة
         public int SelectedBoardNumber { get; private set; } = 0;
 
-        // مسارات الصور التي زودتني بها
+        private int selectMinutes;
+
+        // مسارات الصور
         private readonly string[] imagePaths = new string[]
         {
-            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201605.png", // رقم 1
-            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201646.png", // رقم 2
-            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201836.png", // رقم 3
-            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201924.png"  // رقم 4
+            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201605.png",
+            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201646.png",
+            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201836.png",
+            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201924.png"
         };
 
-        public BoardPickerWindow()
+        public BoardPickerWindow(int selectMinut)
         {
             InitializeComponent();
+
+            this.selectMinutes = selectMinut;
+
             LoadImagesToUI();
         }
 
+        // تحميل الصور
         private void LoadImagesToUI()
         {
             try
             {
-                // ربط كل Image Control بمسار الصورة الخاص به
                 Img1.Source = new BitmapImage(new Uri(imagePaths[0]));
                 Img2.Source = new BitmapImage(new Uri(imagePaths[1]));
                 Img3.Source = new BitmapImage(new Uri(imagePaths[2]));
@@ -38,35 +43,44 @@ namespace chess
             }
             catch (Exception ex)
             {
-                MessageBox.Show("حدث خطأ أثناء تحميل الصور، تأكد من وجودها في المسارات الصحيحة.\n" + ex.Message);
+                MessageBox.Show("Error loading images:\n" + ex.Message);
             }
         }
 
+        // اختيار اللوحة
         private void SelectBoard_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             var selectedBorder = sender as Border;
 
-            // تنظيف كل البراويز (إخفاء التحديد)
-            Border1.BorderBrush = Border2.BorderBrush = Border3.BorderBrush = Border4.BorderBrush = Brushes.Transparent;
+            if (selectedBorder == null) return;
 
-            // تمييز البرواز المختار باللون الذهبي
+            // reset borders
+            Border1.BorderBrush =
+            Border2.BorderBrush =
+            Border3.BorderBrush =
+            Border4.BorderBrush = Brushes.Transparent;
+
+            // highlight selected
             selectedBorder.BorderBrush = Brushes.Gold;
 
-            // استخراج الرقم من الـ Tag
+            // get index
             int index = int.Parse(selectedBorder.Tag.ToString());
-            SelectedBoardNumber = index + 1; // يحول 0 لـ 1، و 1 لـ 2 وهكذا
+
+            SelectedBoardNumber = index + 1;
         }
 
+        // تأكيد الاختيار
         private void FinalConfirm_Click(object sender, RoutedEventArgs e)
         {
             if (SelectedBoardNumber == 0)
             {
-                MessageBox.Show("من فضلك اضغط على شكل اللوحة الذي تفضله أولاً!");
+                MessageBox.Show("من فضلك اختر لوحة أولاً!");
                 return;
             }
 
-            // إغلاق النافذة بنجاح
-            this.DialogResult = true;
+            // مهم: نقفل النافذة ونرجع value
+            ChooseAiOrFreind aiOrFriendWindow = new ChooseAiOrFreind(selectMinutes, SelectedBoardNumber);
+            aiOrFriendWindow.Show();
             this.Close();
         }
     }

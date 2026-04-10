@@ -26,10 +26,15 @@ namespace chess
         private readonly DispatcherTimer gameClock;
         private readonly TimeMangment timeMangment;
         private readonly BoardOverlay boardOverlay;
-        public MainWindow(int Minutes, int boardNumber)
+        private AILevel Ailevel;
+
+        public MainWindow(int Minutes, int boardNumber ,AILevel Ailevel =AILevel.None)
         {
             //Initialize the board overlay for drawing arrows
             boardOverlay = new BoardOverlay();
+
+
+            this.Ailevel = Ailevel;
 
             InitializeComponent();
 
@@ -99,6 +104,8 @@ namespace chess
             //Handle Draw Game
             HandleDraw();
 
+           
+            AiPlay(Ailevel);
 
             //Check if time is over for either player
             if (timeMangment.IsTimeOver())
@@ -107,6 +114,25 @@ namespace chess
                 timeMangment.HappyToWinner();
                 CloseWindowAndStart();
             }
+        }
+        private async void AiPlay(AILevel Ailevel)
+        {
+            if (Ailevel == AILevel.None)
+                return;
+            //Get the current player
+            Player CurrentPlayer = game.CurrentPlayer();
+
+            //If the current player is Black, use the AI service to get the best move based on the current board state in FEN format and make the move on the board
+            if (CurrentPlayer == Player.Black)
+            {
+
+                string fen = BoardUI.BoardToFEN();
+                string bestmove = await AIService.GetMoveAsync(fen,Ailevel);
+                string from = bestmove.Substring(0, 2);
+                string to = bestmove.Substring(2, 2);
+                BoardUI.TryMove(from, to);
+            }
+
         }
         private void GameClock_Tick(object sender, EventArgs e)
         {
@@ -136,19 +162,7 @@ namespace chess
 
         private async void MainWindow_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            //Get the current player
-            Player CurrentPlayer = game.CurrentPlayer();
-
-            //If the current player is Black, use the AI service to get the best move based on the current board state in FEN format and make the move on the board
-            if (CurrentPlayer == Player.Black)
-            {
-               
-                string fen = BoardUI.BoardToFEN();
-                string bestmove = await AIService.GetMoveAsync(fen, AILevel.Beginner);
-                string from = bestmove.Substring(0, 2);
-                string to = bestmove.Substring(2, 2);
-                BoardUI.TryMove(from, to);
-            }
+            
         }
 
         private void MainWindow_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)

@@ -1,0 +1,45 @@
+﻿<Window x:Class="chess.ChooseAILevel"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:chess"
+        mc:Ignorable="d"
+        Title="Choose AI Difficulty" Height="500" Width="400" 
+        WindowStartupLocation="CenterScreen" Background="#2C3E50">
+
+    <Grid Margin="20">
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Choose AI Level" 
+                       Foreground="White" 
+                       FontSize="28" 
+                       FontWeight="Bold" 
+                       HorizontalAlignment="Center" 
+                       Margin="0,0,0,30"/>
+
+            <Button Content="Beginner" 
+                    Tag="Beginner"
+                    Click="LevelButton_Click" 
+                    Height="50" Margin="0,10"
+                    Background="#27AE60" Foreground="White" FontSize="18"/>
+
+            <Button Content="Intermediate" 
+                    Tag="Intermediate"
+                    Click="LevelButton_Click" 
+                    Height="50" Margin="0,10"
+                    Background="#F1C40F" Foreground="Black" FontSize="18"/>
+
+            <Button Content="Candidate Master" 
+                    Tag="CandidateMaster"
+                    Click="LevelButton_Click" 
+                    Height="50" Margin="0,10"
+                    Background="#E67E22" Foreground="White" FontSize="18"/>
+
+            <Button Content="Grandmaster" 
+                    Tag="Grandmaster"
+                    Click="LevelButton_Click" 
+                    Height="50" Margin="0,10"
+                    Background="#C0392B" Foreground="White" FontSize="18"/>
+        </StackPanel>
+    </Grid>
+</Window>

@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using chess.Enum;
 
 namespace chess
 {
@@ -25,21 +26,33 @@ namespace chess
         }
         private void TimeBtn_Click(object sender, RoutedEventArgs e)
         {
+            // 1. الوقت
             int selectedMinutes = int.Parse(((Button)sender).Tag.ToString());
 
-            BoardPickerWindow picker = new BoardPickerWindow();
+            // 2. اختيار اللوحة
+            BoardPickerWindow boardPicker = new BoardPickerWindow(selectedMinutes);
+            this.Hide(); // إخفاء النافذة الحالية أثناء اختيار اللوحة
 
-            if (picker.ShowDialog() == true)
-            {
-                // بناخد رقم اللوحة (1 أو 2 أو 3 أو 4)
-                int boardId = picker.SelectedBoardNumber;
+            if (boardPicker.ShowDialog() != true)
+                return;
 
-                // بنفتح الـ MainWindow ونبعت لها الوقت ورقم اللوحة
-                MainWindow gameWindow = new MainWindow(selectedMinutes, boardId);
-                gameWindow.Show();
+            int boardId = boardPicker.SelectedBoardNumber;
 
-                this.Close();
-            }
+            // 3. اختيار مستوى الـ AI
+            ChooseAILevel aiPicker = new ChooseAILevel(selectedMinutes, boardId);
+
+            if (aiPicker.ShowDialog() != true)
+                return;
+
+            AILevel level = aiPicker.SelectedLevel;
+
+            // 4. تشغيل اللعبة
+            MainWindow gameWindow = new MainWindow(selectedMinutes, boardId, level);
+            gameWindow.Show();
+
+            // 5. إغلاق النافذة الحالية
+            this.Close();
         }
     }
-}
+ }
+
