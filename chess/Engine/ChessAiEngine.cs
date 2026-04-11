@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using chess.UI.Controls;
 using ChessDotNet;
 
-namespace chess.AI.Internal
+namespace chess.Engine
 {
     public class ChessAiEngine
     {
@@ -253,7 +253,7 @@ namespace chess.AI.Internal
         private int EvaluateBoard(BoardUI board)
         {
             int score = 0;
-           
+
             return score;
         }
 
@@ -288,7 +288,7 @@ namespace chess.AI.Internal
 
         private BoardUI CloneBoard(BoardUI original)
         {
-            BoardUI copy = new BoardUI(new Canvas(), original.GetGame(),-1);
+            BoardUI copy = new BoardUI(new Canvas(), original.GetGame(), -1);
             for (int r = 0; r < 8; r++)
                 for (int c = 0; c < 8; c++)
                     copy.SetPieceAt(r, c, original.GetPieceAt(r, c));

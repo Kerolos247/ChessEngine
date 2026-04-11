@@ -7,7 +7,7 @@ using System.Windows.Media.Imaging;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace chess
+namespace chess.UI.Factories
 {
     public static class ImageFactory
     {

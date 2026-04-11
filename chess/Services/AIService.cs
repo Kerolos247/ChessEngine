@@ -1,6 +1,6 @@
-﻿using chess.AI.External;
-using chess.AI.Internal;
+﻿using chess.Engine;
 using chess.Enum;
+using chess.Infrastructure.StockfishEngine;
 using System.Threading.Tasks;
 
 namespace chess.Services

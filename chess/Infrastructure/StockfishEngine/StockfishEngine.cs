@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
-namespace chess.AI.External
+namespace chess.Infrastructure.StockfishEngine
 {
     public class StockfishEngine : IDisposable
     {
@@ -36,7 +36,7 @@ namespace chess.AI.External
         private void WaitFor(string text)
         {
             string line;
-             while ((line = engine.StandardOutput.ReadLine()) != null)
+            while ((line = engine.StandardOutput.ReadLine()) != null)
             {
                 if (line.Contains(text)) break;
             }

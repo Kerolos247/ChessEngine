@@ -6,11 +6,11 @@ using System.Threading.Tasks;
 using System.Windows.Controls;
 using ChessDotNet;
 
-namespace chess
+namespace chess.Core
 {
     public static class BoardGeometry
     {
-       
+
         public static (int x, int y) SquareToCanvas(string square)
         {
             int col = square[0] - 'a';

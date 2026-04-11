@@ -8,9 +8,11 @@ using System.Windows.Threading;
 using chess.Services;
 using chess.Enum;
 using ChessDotNet;
-using chess.AI.Internal;
-using chess.AI.External;
 using chess.UI.Controls;
+using chess.Core;
+using chess.Infrastructure.StockfishEngine;
+using chess.Engine;
+using chess.UI.Effects;
 
 namespace chess
 {
@@ -24,7 +26,7 @@ namespace chess
         private readonly StockfishEngine stockfish;
         private readonly AIService AIService;
         private readonly DispatcherTimer gameClock;
-        private readonly TimeMangment timeMangment;
+        private readonly TimeManagement timeMangment;
         private readonly BoardOverlay boardOverlay;
         private AILevel Ailevel;
 
@@ -39,7 +41,7 @@ namespace chess
             InitializeComponent();
 
             //Initialize the time management system with the specified minutes for each player
-            timeMangment = new TimeMangment(Minutes);
+            timeMangment = new TimeManagement(Minutes);
 
             //Initialize the Stockfish engine with the path to the executable
             stockfish = new StockfishEngine(@"D:\Downloads\stockfish-windows-x86-64-avx2\stockfish\stockfish-windows-x86-64-avx2.exe");
@@ -111,7 +113,12 @@ namespace chess
             if (timeMangment.IsTimeOver())
             {
                 StopGame();
-                timeMangment.HappyToWinner();
+
+                if(timeMangment.GetWinner()==Player.Black)
+                    MessageBox.Show("Black wins on time!");
+                else
+                    MessageBox.Show("White wins on time!");
+
                 CloseWindowAndStart();
             }
         }

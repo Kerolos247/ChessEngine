@@ -4,23 +4,24 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using ChessDotNet;
 
-namespace chess
+namespace chess.Core
 {
-    public class TimeMangment
+    public class TimeManagement
     {
         private int whiteTime;
         private int blackTime;
-        public TimeMangment(int minutes)
+        public TimeManagement(int minutes)
         {
-            whiteTime = minutes*60;
-            blackTime = minutes*60;
+            whiteTime = minutes * 60;
+            blackTime = minutes * 60;
         }
         public string GetFormattedTimeWhite()
-            =>TimeSpan.FromSeconds(this.whiteTime).ToString(@"mm\:ss");
-        
+            => TimeSpan.FromSeconds(whiteTime).ToString(@"mm\:ss");
+
         public string GetFormattedTimeBlack()
-            =>TimeSpan.FromSeconds(this.blackTime).ToString(@"mm\:ss");
+            => TimeSpan.FromSeconds(blackTime).ToString(@"mm\:ss");
 
         public void DecreaseWhiteTime()
         {
@@ -31,39 +32,25 @@ namespace chess
         {
             if (blackTime > 0)
                 blackTime--;
-          
+
         }
         public int GetWhiteTime() => whiteTime;
         public int GetBlackTime() => blackTime;
 
         public bool IsTimeOver()
-        {
-            if (whiteTime <= 0 || blackTime <= 0)
-            {
-               return true;
-            }
-            return false;
-        }
+            => whiteTime <= 0 || blackTime <= 0;
 
 
-        private string? GetWinner()
+        public Player? GetWinner()
         {
             if (whiteTime <= 0)
-                return "Black";
+                return Player.Black;
             else if (blackTime <= 0)
-                return "White";
+                return Player.White;
 
             return null;
         }
 
-        public void HappyToWinner()
-        {
-            string? winner = GetWinner();
-            if (winner != null)
-            {
-                MessageBox.Show($"{winner} wins on time!");
-            }
-        }
 
 
 

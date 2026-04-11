@@ -27,8 +27,4 @@
     <Resource Include="Images\Crosshair.png" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
-
 </Project>

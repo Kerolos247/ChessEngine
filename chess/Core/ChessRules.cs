@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using ChessDotNet;
 
-namespace chess
+namespace chess.Core
 {
     public class ChessRules
     {
@@ -24,17 +24,17 @@ namespace chess
             Move move = new Move(from, to, player);
             return game.IsValidMove(move);
         }
-        public bool IsInCheck(Player player)=>game.IsInCheck(player);
+        public bool IsInCheck(Player player) => game.IsInCheck(player);
 
         public bool IsCheckMate(Player player)
-        { 
-            
+        {
+
             return game.IsCheckmated(player);
         }
-       
-        public bool IsDraw()=>game.IsDraw();
-        
-        public Player CurrentPlayer()=>game.WhoseTurn;
+
+        public bool IsDraw() => game.IsDraw();
+
+        public Player CurrentPlayer() => game.WhoseTurn;
 
     }
 
