@@ -13,88 +13,119 @@ using chess.Core;
 using chess.Infrastructure.StockfishEngine;
 using chess.Engine;
 using chess.UI.Effects;
+using static chess.Infrastructure.StockfishEngine.StockfishEngine;
+using System.Windows.Media.Animation;
 
 namespace chess
 {
     public partial class MainWindow : Window
     {
         private readonly ChessRules game = new ChessRules();
-        private readonly BoardUI BoardUI;
-        private readonly DispatcherTimer Game_Loop;
+        private readonly BoardUI boardUI;
+        private DispatcherTimer Game_Loop;
         private readonly Crosshair crosshairControl;
         private readonly ChessAiEngine Ai;
-        private readonly StockfishEngine stockfish;
+        private readonly StockfishEngine Analsisstockfish;
+        private readonly StockfishEngine Playingstockfish;
         private readonly AIService AIService;
-        private readonly DispatcherTimer gameClock;
+        private  DispatcherTimer gameClock;
         private readonly TimeManagement timeMangment;
         private readonly BoardOverlay boardOverlay;
         private AILevel Ailevel;
 
-        public MainWindow(int Minutes, int boardNumber ,AILevel Ailevel =AILevel.None)
+        public MainWindow(int Minutes, int boardNumber, AILevel Ailevel = AILevel.None)
         {
-            //Initialize the board overlay for drawing arrows
-            boardOverlay = new BoardOverlay();
+            InitializeComponent(); // 1️⃣ لازم الأول (WPF objects جاهزة هنا)
 
-
+            // ===================== Core State =====================
             this.Ailevel = Ailevel;
-
-            InitializeComponent();
-
-            //Initialize the time management system with the specified minutes for each player
+            boardOverlay = new BoardOverlay();
             timeMangment = new TimeManagement(Minutes);
 
-            //Initialize the Stockfish engine with the path to the executable
-            stockfish = new StockfishEngine(@"D:\Downloads\stockfish-windows-x86-64-avx2\stockfish\stockfish-windows-x86-64-avx2.exe");
+            // ===================== Game Logic =====================
+            game = new ChessRules();
 
-            //Initialize the Chess MY AI engine, passing the BoardUI and setting it to play as Black
-            Ai = new ChessAiEngine(BoardUI, Player.Black);
+            // ===================== UI Layer =====================
+            boardUI = new BoardUI(ChessCanvas, game, boardNumber);
 
-            //Initialize the BoardUI with the chess canvas, game logic, and selected board number
-            BoardUI = new BoardUI(ChessCanvas, game, boardNumber);
-
-
-            //Initialize the crosshair control, passing the chess canvas for drawing
             crosshairControl = new Crosshair(ChessCanvas);
 
+            // ===================== Engines =====================
+            string stockfishPath =
+                @"D:\Downloads\stockfish-windows-x86-64-avx2\stockfish\stockfish-windows-x86-64-avx2.exe";
 
-            //Initialize the AI service, passing both the Chess MY AI engine and the Stockfish engine for move generation
-            AIService = new AIService(Ai, stockfish);
+            Playingstockfish = new StockfishEngine(stockfishPath);
+            Analsisstockfish=new StockfishEngine(stockfishPath);
 
+            Ai = new ChessAiEngine(boardUI, Player.Black);
 
+            AIService = new AIService(Ai, Playingstockfish);
 
-            //Set up the main game loop using a DispatcherTimer to handle game updates and checks at regular intervals
-            Game_Loop = new DispatcherTimer();
-            Game_Loop.Interval = TimeSpan.FromMilliseconds(40);
-            Game_Loop.Tick += Game_Loop_Tick;
-            Game_Loop.Start();
+            // ===================== Events =====================
+            boardUI.MoveResult += BoardUI_MoveResult;
 
-
-
-            //Set up the game clock using another DispatcherTimer to handle the countdown for each player's time and update the display accordingly
-            gameClock = new DispatcherTimer();
-            gameClock.Interval = TimeSpan.FromSeconds(1);
-            gameClock.Tick += GameClock_Tick;
-            gameClock.Start();
-
-
-            //Initialize the timer displays for both players using the time management system to get the initial formatted time
-            SetFormattingBlack(timeMangment.GetBlackTime());
-            SetFormattingWhite(timeMangment.GetWhiteTime());
-
-
-            //Attach event handlers for mouse clicks and keyboard input to handle player interactions with the board and AI moves
             MouseDown += MainWindow_MouseDown;
             KeyDown += MainWindow_KeyDown;
 
+            this.Closed += (s, e) =>
+            {
+                Playingstockfish.Dispose();
+                AIService?.Dispose();
+                Analsisstockfish.Dispose();
+            };
 
-            //Ensure that the Stockfish engine is properly disposed of when the window is closed to free up resources
-            this.Closed += (s, e) => AIService.Dispose();
+            // ===================== Timers =====================
+            SetupGameLoop();
+            SetupGameClock();
+
+            // ===================== UI Init =====================
+            InitializeTimersUI();
+        }
+        private void SetupGameLoop()
+        {
+            Game_Loop = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(40)
+            };
+
+            Game_Loop.Tick += Game_Loop_Tick;
+            Game_Loop.Start();
+        }
+        private void SetupGameClock()
+        {
+            gameClock = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
+
+            gameClock.Tick += GameClock_Tick;
+            gameClock.Start();
+        }
+        private void InitializeTimersUI()
+        {
+            SetFormattingBlack(timeMangment.GetBlackTime());
+            SetFormattingWhite(timeMangment.GetWhiteTime());
+        }
+        private async void BoardUI_MoveResult(bool obj)
+        {
+            if(obj)
+            {
+                string fen = boardUI.BoardToFEN();
+                StockfishAnalysis analysis = await Analsisstockfish.AnalyzePositionAsync(fen);
+                UpdateEvalBarFromStockfish(analysis);
+
+            }
         }
 
-        private void Game_Loop_Tick(object? sender, EventArgs e)
+        private async void Game_Loop_Tick(object? sender, EventArgs e)
         {
             //Hide the crosshair at the beginning of each loop to ensure it only shows when needed
             crosshairControl.HideCrosshair();
+
+
+
+         
+
 
             //Handle checks King 
             HandleCheck();
@@ -133,17 +164,20 @@ namespace chess
             if (CurrentPlayer == Player.Black)
             {
 
-                string fen = BoardUI.BoardToFEN();
+                string fen = boardUI.BoardToFEN();
                 string bestmove = await AIService.GetMoveAsync(fen,Ailevel);
                 string from = bestmove.Substring(0, 2);
                 string to = bestmove.Substring(2, 2);
-                BoardUI.TryMove(from, to);
+                boardUI.TryMove(from, to);
             }
 
         }
+
         private void GameClock_Tick(object sender, EventArgs e)
         {
             //Get the current player 
+          
+
             Player CurrentPlayer = game.CurrentPlayer();
 
 
@@ -169,14 +203,25 @@ namespace chess
 
         private async void MainWindow_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            
+
+            //StockfishAnalysis analysis = await stockfish.AnalyzePositionAsync(fen);
+            //MessageBox.Show(""+analysis.eval+" "+analysis.mate);
+
+
+            string fen = boardUI.BoardToFEN();
+            StockfishAnalysis analysis = await Analsisstockfish.AnalyzePositionAsync(fen);
+            UpdateEvalBarFromStockfish(analysis);
+
+
         }
 
         private void MainWindow_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             //Pass the mouse click event to the BoardUI to handle tile interactions
-            BoardUI.Tile_Click(sender, e);
-            if(e.MouseDevice.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+            boardUI.Tile_Click(sender, e);
+
+            
+            if (e.MouseDevice.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
             {
                 //Clear any existing overlays arrows when the left mouse button is clicked to ensure a clean board state for the next move
                 OverlayCanvas.Children.Clear();
@@ -187,12 +232,12 @@ namespace chess
         {
             if (game.IsInCheck(Player.White))
             {
-                string? square = BoardUI.GetKingSquare(Player.White);
+                string? square = boardUI.GetKingSquare(Player.White);
                 crosshairControl.MovementCrosshair(square);
             }
             else if (game.IsInCheck(Player.Black))
             {
-                string? square = BoardUI.GetKingSquare(Player.Black);
+                string? square = boardUI.GetKingSquare(Player.Black);
                 crosshairControl.MovementCrosshair(square);
             }
         }
@@ -201,13 +246,13 @@ namespace chess
         {
             if (game.IsCheckMate(Player.White))
             {
-                string? square = BoardUI.GetKingSquare(Player.White);
+                string? square = boardUI.GetKingSquare(Player.White);
                 crosshairControl.MovementArrow(square);
                 gameClock.Stop();
             }
             else if (game.IsCheckMate(Player.Black))
             {
-                string? square = BoardUI.GetKingSquare(Player.Black);
+                string? square = boardUI.GetKingSquare(Player.Black);
                 crosshairControl.MovementArrow(square);
                 gameClock.Stop();
             }
@@ -283,6 +328,66 @@ namespace chess
             {
                 OverlayCanvas.Children.Add(head);
             }
+        }
+        // ===================== EVAL BAR =====================
+
+        private void UpdateEvalBarFromStockfish(StockfishAnalysis analysis)
+        {
+            double percent;
+
+            // 1. حساب النسبة المئوية للتقييم
+            if (analysis.mate != 0)
+            {
+                // في حالة وجود كش مات: البار يمتلئ للأبيض أو يفرغ تماماً للأسود
+                Player CurrentPlayer = game.CurrentPlayer();
+                if (analysis.mate > 0&&CurrentPlayer==Player.White)
+                {
+                    percent = 1.0;
+                }
+                else
+                {
+                    percent = 0.0;
+                }
+            }
+            else
+            {
+                // في حالة التقييم العادي بالنقاط (Centipawns)
+                percent = NormalizeEval(analysis.eval);
+            }
+
+            // 2. تحديث الواجهة مع تطبيق الأنيميشن
+            SetEvalBar(percent);
+        }
+
+        private double NormalizeEval(int cp)
+        {
+            // تحديد النطاق لجعل حركة البار منطقية (بين +10 و -10)
+            cp = Math.Max(-1000, Math.Min(1000, cp));
+
+            // دالة السيجمويد لتحويل التقييم لنسبة مئوية ناعمة (0.5 تعني تعادل)
+            return 1.0 / (1.0 + Math.Exp(-cp / 300.0));
+        }
+
+        private void SetEvalBar(double whitePercent)
+        {
+            // التأكد من أن البار قد تم رسمه فعلياً للحصول على طوله
+            double totalHeight = EvalBarBackground.ActualHeight;
+
+            // إذا كان التطبيق في بدايته ولم يحسب الطول بعد، نستخدم طولاً افتراضياً
+            if (totalHeight <= 0) totalHeight = 560;
+
+            double targetHeight = totalHeight * whitePercent;
+
+            // 3. إضافة Animation لجعل حركة البار ناعمة جداً مثل Chess.com
+            DoubleAnimation heightAnimation = new DoubleAnimation
+            {
+                To = targetHeight,
+                Duration = TimeSpan.FromMilliseconds(500), // مدة الحركة نصف ثانية
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } // حركة انسيابية
+            };
+
+            // تطبيق الأنيميشن على الـ Height الخاص بالجزء الأبيض
+            WhiteEvalPart.BeginAnimation(Border.HeightProperty, heightAnimation);
         }
 
 

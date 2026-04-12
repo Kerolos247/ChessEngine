@@ -10,6 +10,8 @@ namespace chess.UI.Controls
 {
     public class BoardUI
     {
+        public event Action<bool> MoveResult;
+
         private Canvas ChessCanvas;
         private const int TileSize = 60;
         private Rectangle[,] tiles;
@@ -134,7 +136,11 @@ namespace chess.UI.Controls
             }
             else
             {
-                TryMove(selectedSquare, square);
+                bool move =TryMove(selectedSquare, square);
+                if (move)
+                {
+                    MoveResult?.Invoke(true);
+                }
                 ClearHighlights();
                 selectedSquare = null;
 
@@ -194,12 +200,12 @@ namespace chess.UI.Controls
             }
         }
 
-        public void TryMove(string from, string to)
+        public bool TryMove(string from, string to)
         {
             if (!Rules.IsMoveValid(from, to, currentPlayer))
             {
 
-                return;
+                return false;
             }
             Rules.MakeMove(from, to, currentPlayer);
             MovePieceUI(from, to);
@@ -212,6 +218,8 @@ namespace chess.UI.Controls
             {
                 currentPlayer = Player.White;
             }
+            return true;
+
         }
 
 
