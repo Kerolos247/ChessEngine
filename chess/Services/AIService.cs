@@ -29,16 +29,16 @@ namespace chess.Services
             switch (level)
             {
                 case AILevel.Beginner:
-                    return await GetBeginnerMoveAsync(fen);
+                    return  await GetBeginnerMoveAsync(fen);
 
                 case AILevel.Intermediate:
                     return await GetIntermediateMoveAsync(fen);
 
                 case AILevel.CandidateMaster:
-                    return await GetCandidateMasterMoveAsync(fen);
+                    return  await GetCandidateMasterMoveAsync(fen);
 
                 case AILevel.Grandmaster:
-                    return await GetGrandmasterMoveAsync(fen);
+                    return  await GetGrandmasterMoveAsync(fen);
 
                 default:
                     return await stockfish.GetBestMoveAsync(fen);
@@ -56,17 +56,18 @@ namespace chess.Services
         {
             return await stockfish.GetBestMoveAsync(fen, movetimeMs: 20);
         }
-        
+
         private async Task<string> GetCandidateMasterMoveAsync(string fen)
         {
-           
+
             return await stockfish.GetBestMoveAsync(fen, movetimeMs: 25);
         }
         private async Task<string> GetGrandmasterMoveAsync(string fen)
         {
-           
+
             return await stockfish.GetBestMoveAsync(fen, movetimeMs: 30);
         }
+
         public void Dispose()
         {
             stockfish.Dispose();

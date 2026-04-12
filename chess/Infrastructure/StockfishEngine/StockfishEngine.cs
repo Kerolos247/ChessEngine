@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
-using System.Threading.Tasks;
+using chess.Models;
 namespace chess.Infrastructure.StockfishEngine
 {
     public class StockfishEngine : IDisposable
@@ -26,6 +26,7 @@ namespace chess.Infrastructure.StockfishEngine
             SendCommand("isready");
             WaitFor("readyok");
         }
+       
 
         private void SendCommand(string command)
         {
@@ -60,7 +61,7 @@ namespace chess.Infrastructure.StockfishEngine
                 string line;
                 while ((line = engine.StandardOutput.ReadLine()) != null)
                 {
-                    // تأكد من أن السطر ليس فارغاً
+                   
                     if (string.IsNullOrWhiteSpace(line)) continue;
 
                     if (line.StartsWith("bestmove"))
@@ -68,7 +69,7 @@ namespace chess.Infrastructure.StockfishEngine
                         var parts = line.Split(' ');
                         if (parts.Length >= 2)
                         {
-                            return parts[1]; // هذا هو الكود الآمن بدلاً من Substring
+                            return parts[1]; 
                         }
                         break;
                     }
@@ -80,75 +81,97 @@ namespace chess.Infrastructure.StockfishEngine
 
         public void Dispose()
         {
-            if (!engine.HasExited)
+            if (engine != null && !engine.HasExited)
             {
-                SendCommand("quit");
-                engine.WaitForExit();
+                try
+                {
+                 
+                    SendCommand("quit");
+
+                  
+                    if (!engine.WaitForExit(1000))
+                    {
+                       
+                        engine.Kill();
+                    }
+                }
+                catch
+                {
+                   
+                    engine.Kill();
+                }
+                finally
+                {
+                   
+                    engine.Dispose();
+                }
             }
+
+            
             GC.SuppressFinalize(this);
         }
-
-
-
-
-
-
         public Task<StockfishAnalysis> AnalyzePositionAsync(string fen, int moveTimeMs = 2000)
         {
             return Task.Run(() =>
             {
                 lock (engineLock)
                 {
-                    int eval = 0;
+                    double finalEval = 0; 
                     int mate = 0;
+                    bool isMate = false;
 
                     SendCommand("position fen " + fen);
                     SendCommand($"go movetime {moveTimeMs}");
 
                     string line;
-
                     while ((line = engine.StandardOutput.ReadLine()) != null)
                     {
-                        if (line.StartsWith("bestmove"))
-                            break;
+                        if (line.StartsWith("bestmove")) break;
 
-                        if (line.StartsWith("info"))
+                        if (line.StartsWith("info") && line.Contains("score"))
                         {
-                            // SAFE MATE PARSE
+                           
                             if (line.Contains("score mate"))
                             {
-                                var idx = line.IndexOf("score mate");
-                                var part = line.Substring(idx + 11).Trim().Split(' ')[0];
-
-                                if (int.TryParse(part, out int m))
+                                isMate = true;
+                                var parts = line.Split(' ');
+                                int mateIdx = Array.IndexOf(parts, "mate");
+                                if (mateIdx != -1 && int.TryParse(parts[mateIdx + 1], out int m))
+                                {
                                     mate = m;
+                                }
                             }
-
-                            // SAFE CP PARSE
-                            if (line.Contains("score cp"))
+                           
+                            else if (line.Contains("score cp"))
                             {
-                                var idx = line.IndexOf("score cp");
-                                var part = line.Substring(idx + 9).Trim().Split(' ')[0];
-
-                                if (int.TryParse(part, out int c))
-                                    eval = c;
+                                isMate = false;
+                                var parts = line.Split(' ');
+                                int cpIdx = Array.IndexOf(parts, "cp");
+                                if (cpIdx != -1 && int.TryParse(parts[cpIdx + 1], out int cp))
+                                {
+                                   
+                                    finalEval = cp / 100.0;
+                                }
                             }
                         }
                     }
 
+                    
+                    if (fen.Split(' ')[1] == "b")
+                    {
+                        finalEval *= -1;
+                        if (isMate) mate *= -1;
+                    }
+
                     return new StockfishAnalysis
                     {
-                        eval = eval,
-                        mate = mate
+                        eval = finalEval,
+                        mate = mate,
                     };
                 }
             });
         }
-        public class StockfishAnalysis
-        {
-            public int eval { get; set; }
-            public int mate { get; set; }
-        }
+       
 
 
 

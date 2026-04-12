@@ -13,8 +13,9 @@ using chess.Core;
 using chess.Infrastructure.StockfishEngine;
 using chess.Engine;
 using chess.UI.Effects;
-using static chess.Infrastructure.StockfishEngine.StockfishEngine;
+using chess.Models;
 using System.Windows.Media.Animation;
+using System.Diagnostics;
 
 namespace chess
 {
@@ -69,10 +70,21 @@ namespace chess
 
             this.Closed += (s, e) =>
             {
-                Playingstockfish.Dispose();
-                AIService?.Dispose();
-                Analsisstockfish.Dispose();
+                try
+                {
+                   
+                    Playingstockfish?.Dispose();
+                    Analsisstockfish?.Dispose();
+
+                   
+                    AIService?.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"Error during cleanup: {ex.Message}");
+                }
             };
+
 
             // ===================== Timers =====================
             SetupGameLoop();
@@ -113,7 +125,8 @@ namespace chess
                 string fen = boardUI.BoardToFEN();
                 StockfishAnalysis analysis = await Analsisstockfish.AnalyzePositionAsync(fen);
                 UpdateEvalBarFromStockfish(analysis);
-
+               
+               
             }
         }
 
@@ -330,63 +343,57 @@ namespace chess
             }
         }
         // ===================== EVAL BAR =====================
-
         private void UpdateEvalBarFromStockfish(StockfishAnalysis analysis)
         {
             double percent;
 
-            // 1. حساب النسبة المئوية للتقييم
+            
             if (analysis.mate != 0)
             {
-                // في حالة وجود كش مات: البار يمتلئ للأبيض أو يفرغ تماماً للأسود
-                Player CurrentPlayer = game.CurrentPlayer();
-                if (analysis.mate > 0&&CurrentPlayer==Player.White)
-                {
-                    percent = 1.0;
-                }
-                else
-                {
-                    percent = 0.0;
-                }
+                
+                percent = analysis.mate > 0 ? 1.0 : 0.0;
             }
             else
             {
-                // في حالة التقييم العادي بالنقاط (Centipawns)
+              
                 percent = NormalizeEval(analysis.eval);
             }
 
-            // 2. تحديث الواجهة مع تطبيق الأنيميشن
+           
             SetEvalBar(percent);
         }
 
-        private double NormalizeEval(int cp)
+        private double NormalizeEval(double eval)
         {
-            // تحديد النطاق لجعل حركة البار منطقية (بين +10 و -10)
-            cp = Math.Max(-1000, Math.Min(1000, cp));
+           
+            double clampedEval = Math.Max(-10.0, Math.Min(10.0, eval));
 
-            // دالة السيجمويد لتحويل التقييم لنسبة مئوية ناعمة (0.5 تعني تعادل)
-            return 1.0 / (1.0 + Math.Exp(-cp / 300.0));
+            
+            return 1.0 / (1.0 + Math.Exp(-clampedEval / 4.0));
         }
 
         private void SetEvalBar(double whitePercent)
         {
-            // التأكد من أن البار قد تم رسمه فعلياً للحصول على طوله
+            
             double totalHeight = EvalBarBackground.ActualHeight;
 
-            // إذا كان التطبيق في بدايته ولم يحسب الطول بعد، نستخدم طولاً افتراضياً
-            if (totalHeight <= 0) totalHeight = 560;
+            
+            if (totalHeight <= 0) totalHeight = 512;
 
             double targetHeight = totalHeight * whitePercent;
 
-            // 3. إضافة Animation لجعل حركة البار ناعمة جداً مثل Chess.com
+            
+            targetHeight = Math.Max(0, Math.Min(totalHeight, targetHeight));
+
+            
             DoubleAnimation heightAnimation = new DoubleAnimation
             {
                 To = targetHeight,
-                Duration = TimeSpan.FromMilliseconds(500), // مدة الحركة نصف ثانية
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } // حركة انسيابية
+                Duration = TimeSpan.FromMilliseconds(600),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             };
 
-            // تطبيق الأنيميشن على الـ Height الخاص بالجزء الأبيض
+            
             WhiteEvalPart.BeginAnimation(Border.HeightProperty, heightAnimation);
         }
 

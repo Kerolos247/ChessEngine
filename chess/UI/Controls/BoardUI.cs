@@ -289,6 +289,81 @@ namespace chess.UI.Controls
                 _ => ' '
             };
         }
+        //public string BoardToFEN()
+        //{
+        //    string fen = "";
+        //    for (int row = 0; row < 8; row++)
+        //    {
+        //        int emptyCount = 0;
+        //        int rowCellCount = 0; // عداد للتأكد إن كل صف 8 مربعات بس
+
+        //        for (int col = 0; col < 8; col++)
+        //        {
+        //            string piece = pieces[row, col].Text?.Trim(); // التنظيف مهم جداً
+
+        //            if (string.IsNullOrEmpty(piece))
+        //            {
+        //                emptyCount++;
+        //            }
+        //            else
+        //            {
+        //                char c = GetFenChar(piece);
+        //                if (c == ' ') // لو النص مش رمز شطرنج حقيقي
+        //                {
+        //                    emptyCount++;
+        //                }
+        //                else
+        //                {
+        //                    if (emptyCount > 0)
+        //                    {
+        //                        fen += emptyCount.ToString();
+        //                        rowCellCount += emptyCount;
+        //                        emptyCount = 0;
+        //                    }
+        //                    fen += c;
+        //                    rowCellCount++;
+        //                }
+        //            }
+        //        }
+
+        //        if (emptyCount > 0)
+        //        {
+        //            fen += emptyCount.ToString();
+        //            rowCellCount += emptyCount;
+        //        }
+
+        //        // سطر للتأكد (ممكن تمسحه بعد ما تحل المشكلة)
+        //        if (rowCellCount != 8)
+        //            System.Diagnostics.Debug.WriteLine($"Error: Row {row} has {rowCellCount} cells!");
+
+        //        if (row != 7) fen += "/";
+        //    }
+
+        //    fen += (currentPlayer == Player.White) ? " w" : " b";
+        //    fen += " KQkq - 0 1";
+        //    return fen;
+        //}
+
+        //private char GetFenChar(string piece)
+        //{
+        //    // عملنا Trim عشان لو فيه أي مسافة مختفية حول الرمز
+        //    return piece.Trim() switch
+        //    {
+        //        "♙" => 'P',
+        //        "♖" => 'R',
+        //        "♘" => 'N',
+        //        "♗" => 'B',
+        //        "♕" => 'Q',
+        //        "♔" => 'K',
+        //        "♟" => 'p',
+        //        "♜" => 'r',
+        //        "♞" => 'n',
+        //        "♝" => 'b',
+        //        "♛" => 'q',
+        //        "♚" => 'k',
+        //        _ => ' '
+        //    };
+        //}
 
         private void ClearHighlights()
         {
