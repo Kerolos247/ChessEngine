@@ -11,7 +11,7 @@ namespace chess.UI.Controls
     public class BoardUI
     {
         public event Action<bool> MoveResult;
-
+        public event Action<string> IsEatMove;
         private Canvas ChessCanvas;
         private const int TileSize = 60;
         private Rectangle[,] tiles;
@@ -206,6 +206,22 @@ namespace chess.UI.Controls
             {
 
                 return false;
+            }
+            int fromCol = from[0] - 'a';
+            int fromRow = 8 - (from[1] - '0');
+            int toCol = to[0] - 'a';
+            int toRow = 8 - (to[1] - '0');
+
+            // القطعة اللي بتتحرك
+            string movingPiece = pieces[fromRow, fromCol].Text;
+
+            // القطعة اللي في الهدف (لو فيه)
+            string targetPiece = pieces[toRow, toCol].Text;
+
+            // لو فيه قطعة في المكان الهدف → يبقى capture
+            if (!string.IsNullOrEmpty(targetPiece))
+            {
+                IsEatMove?.Invoke(targetPiece); // نبعت القطعة اللي اتاكلت
             }
             Rules.MakeMove(from, to, currentPlayer);
             MovePieceUI(from, to);

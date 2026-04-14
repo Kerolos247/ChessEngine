@@ -5,7 +5,9 @@
         WindowStartupLocation="CenterScreen"
         Background="#FF1E1E2D" ResizeMode="NoResize">
 
+    
     <Grid>
+        
         <Grid.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Color="#FF0F0F1A" Offset="0"/>

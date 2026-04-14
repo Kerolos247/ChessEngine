@@ -36,22 +36,22 @@ namespace chess
 
         public MainWindow(int Minutes, int boardNumber, AILevel Ailevel = AILevel.None)
         {
-            InitializeComponent(); // 1️⃣ لازم الأول (WPF objects جاهزة هنا)
-
-            // ===================== Core State =====================
+            InitializeComponent();
+           
+           
             this.Ailevel = Ailevel;
             boardOverlay = new BoardOverlay();
             timeMangment = new TimeManagement(Minutes);
 
-            // ===================== Game Logic =====================
+            
             game = new ChessRules();
 
-            // ===================== UI Layer =====================
+           
             boardUI = new BoardUI(ChessCanvas, game, boardNumber);
 
             crosshairControl = new Crosshair(ChessCanvas);
 
-            // ===================== Engines =====================
+           
             string stockfishPath =
                 @"D:\Downloads\stockfish-windows-x86-64-avx2\stockfish\stockfish-windows-x86-64-avx2.exe";
 
@@ -62,8 +62,9 @@ namespace chess
 
             AIService = new AIService(Ai, Playingstockfish);
 
-            // ===================== Events =====================
+           
             boardUI.MoveResult += BoardUI_MoveResult;
+            boardUI.IsEatMove += BoardUI_IsEatMove; 
 
             MouseDown += MainWindow_MouseDown;
             KeyDown += MainWindow_KeyDown;
@@ -86,13 +87,19 @@ namespace chess
             };
 
 
-            // ===================== Timers =====================
+           
             SetupGameLoop();
             SetupGameClock();
 
-            // ===================== UI Init =====================
+           
             InitializeTimersUI();
         }
+
+        private void BoardUI_IsEatMove(string obj)
+        {
+            AddCapturedPiece(obj);
+        }
+
         private void SetupGameLoop()
         {
             Game_Loop = new DispatcherTimer
@@ -112,6 +119,19 @@ namespace chess
 
             gameClock.Tick += GameClock_Tick;
             gameClock.Start();
+        }
+        private void BackToMenu_Click(object sender, RoutedEventArgs e)
+        {
+           
+            var result = MessageBox.Show("Are you sure you want to quit the game?", "Exit Game", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+            if (result == MessageBoxResult.Yes)
+            {
+                StartWindow startWin = new StartWindow();
+                startWin.Show();
+
+                this.Close();
+            }
         }
         private void InitializeTimersUI()
         {
@@ -135,14 +155,8 @@ namespace chess
             //Hide the crosshair at the beginning of each loop to ensure it only shows when needed
             crosshairControl.HideCrosshair();
 
-
-
-         
-
-
             //Handle checks King 
             HandleCheck();
-
 
             //Handle checkmate King
             HandleCheckmate();
@@ -396,7 +410,36 @@ namespace chess
             
             WhiteEvalPart.BeginAnimation(Border.HeightProperty, heightAnimation);
         }
+        private bool IsWhitePiece(string piece)
+        {
+            return piece == "♙" || piece == "♖" || piece == "♘" ||
+                   piece == "♗" || piece == "♕" || piece == "♔";
+        }
 
+        
+        private void AddCapturedPiece(string piece)
+        {
+            bool isWhite = IsWhitePiece(piece);
+
+            TextBlock txt = new TextBlock
+            {
+                Text = piece,
+                FontSize = 22,
+                Margin = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Foreground = isWhite ? Brushes.White : Brushes.Black
+            };
+
+            
+            if (isWhite)
+                WhiteCapturedPanel.Children.Add(txt);  
+            else
+                BlackCapturedPanel.Children.Add(txt); 
+        }
+
+       
+       
 
     }
 }

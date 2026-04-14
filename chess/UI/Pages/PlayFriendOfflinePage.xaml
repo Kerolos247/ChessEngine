@@ -1,0 +1,82 @@
+﻿<Page x:Class="chess.PlayFriendOfflinePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Select Time" Background="#161512">
+
+    <Page.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#262421"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="Height" Value="45"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#363431"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#E0B115"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid Margin="30">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="TimeOptionsStack" MaxWidth="500">
+                <Button Content="← Back" HorizontalAlignment="Left" Width="80" Height="30" 
+                        Background="Transparent" Click="BackBtn_Click" Margin="0,0,0,10"/>
+
+                <TextBlock Text="CHOOSE YOUR FORMAT" Foreground="#BABABA" FontSize="22" 
+                           FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,30"/>
+
+                <TextBlock Text="Bullet ⚡" Foreground="#E0B115" Margin="5,10,0,5" FontWeight="SemiBold"/>
+                <UniformGrid Columns="2">
+                    <Button Content="1 Min" Click="TimeBtn_Click" Tag="1"/>
+                    <Button Content="2 Min" Click="TimeBtn_Click" Tag="2"/>
+                </UniformGrid>
+
+                <TextBlock Text="Blitz 🔥" Foreground="#E0B115" Margin="5,10,0,5" FontWeight="SemiBold"/>
+                <UniformGrid Columns="2">
+                    <Button Content="3 Min" Click="TimeBtn_Click" Tag="3"/>
+                    <Button Content="5 Min" Click="TimeBtn_Click" Tag="5"/>
+                </UniformGrid>
+
+                <TextBlock Text="Rapid ⏱️" Foreground="#E0B115" Margin="5,10,0,5" FontWeight="SemiBold"/>
+                <UniformGrid Columns="2">
+                    <Button Content="10 Min" Click="TimeBtn_Click" Tag="10"/>
+                    <Button Content="15 Min" Click="TimeBtn_Click" Tag="15"/>
+                    <Button Content="30 Min" Click="TimeBtn_Click" Tag="30"/>
+                </UniformGrid>
+
+                <TextBlock Text="Classical 🐢" Foreground="#E0B115" Margin="5,10,0,5" FontWeight="SemiBold"/>
+                <UniformGrid Columns="2">
+                    <Button Content="60 Min" Click="TimeBtn_Click" Tag="60"/>
+                    <Button Content="90 Min" Click="TimeBtn_Click" Tag="90"/>
+                </UniformGrid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Button Grid.Row="1" x:Name="NextBtn" Content="Next: Choose Board →" 
+                Click="NextBtn_Click" Margin="0,20,0,0"
+                Background="#388E3C" Foreground="White" 
+                FontSize="18" FontWeight="Bold" Height="55" Width="300" 
+                HorizontalAlignment="Center"/>
+    </Grid>
+</Page>

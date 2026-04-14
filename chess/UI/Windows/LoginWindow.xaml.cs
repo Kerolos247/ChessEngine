@@ -7,6 +7,7 @@ namespace chess
         public LoginWindow()
         {
             InitializeComponent();
+           
         }
 
         private void Login_Click(object sender, RoutedEventArgs e)
