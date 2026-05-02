@@ -27,6 +27,7 @@ namespace chess.Core
                     string piece = blocks[r, c].Text;
                     if (player == Player.White && piece == "♔")
                         return sq;
+
                     if (player == Player.Black && piece == "♚")
                         return sq;
                 }

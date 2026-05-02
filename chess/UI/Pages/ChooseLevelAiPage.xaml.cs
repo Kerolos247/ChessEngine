@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Navigation;
 using System.Windows.Media;
 using chess.Enum;
+using chess.Models;
 
 namespace chess
 {
@@ -19,7 +20,7 @@ namespace chess
             _minutes = minutes;
             _board = board;
 
-            // اختيار مستوى افتراضي أو تعطيل زر Next حتى يتم الاختيار
+          
             // NextBtn.IsEnabled = false; 
         }
 
@@ -31,7 +32,7 @@ namespace chess
 
                 try
                 {
-                    // 2. استخدام System.Enum لتجنب التعارض مع اسم الفولدر بتاعك
+                   
                     selectedDifficulty = (AILevel)System.Enum.Parse(typeof(AILevel), tagValue, true);
                     
                 }
@@ -52,13 +53,7 @@ namespace chess
                 MessageBox.Show("" + selectedDifficulty);
                 return;
             }
-
-            // الانتقال للخطوة التالية (مثلاً فتح نافذة اللعبة)
-            MainWindow gameWindow = new MainWindow(_minutes, _board,selectedDifficulty);
-            gameWindow.Show();
-
-            // إغلاق النافذة الحالية
-            Window.GetWindow(this)?.Close();
+            this.NavigationService.Navigate(new MainPage(_minutes, _board, selectedDifficulty));
         }
 
         private void ResetButtonEffects()

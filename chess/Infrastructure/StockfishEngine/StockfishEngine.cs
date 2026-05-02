@@ -171,7 +171,49 @@ namespace chess.Infrastructure.StockfishEngine
                 }
             });
         }
-       
+        public async Task<string> GetMoveTacticsAsync(string fenBefore, string move, string fenAfter)
+        {
+            // 1. تقييم الوضع قبل وبعد النقلة
+            var analysisBefore = await AnalyzePositionAsync(fenBefore, 1000);
+            var analysisAfter = await AnalyzePositionAsync(fenAfter, 1000);
+
+            // 2. الحصول على أفضل نقلة كان يقترحها المحرك (للمقارنة)
+            string suggestedBestMove = await GetBestMoveAsync(fenBefore, 20);
+
+            bool isWhite = fenBefore.Split(' ')[1] == "w";
+
+            // 3. تصنيف النقلة بناءً على الفرق
+            string classification = GetMoveClassification(analysisBefore.eval, analysisAfter.eval, isWhite);
+
+            double diff = Math.Abs(analysisAfter.eval - analysisBefore.eval);
+            string tacticHint = "";
+
+            if (move.Contains("+") || move.EndsWith("#")) tacticHint += "Check/Mate! ";
+            if (analysisAfter.mate != 0) tacticHint += $"Mate in {Math.Abs(analysisAfter.mate)} detected. ";
+
+            // 4. بناء تقرير كامل لـ Llama
+            return $"FEN After: {fenAfter}, " +
+                   $"FEN Before: {fenBefore}, " +
+                   $"Move Played: {move}, " +
+                   $"Classification: {classification}, " +
+                   $"Engine Suggested: {suggestedBestMove}, " +
+                   $"Eval Change: {diff:F2}, " +
+                   $"Current Eval: {analysisAfter.eval:F2}, " +
+                   $"Tactics: {tacticHint}";
+        }
+        public string GetMoveClassification(double evalBefore, double evalAfter, bool isWhite)
+        {
+           
+            double loss = isWhite ? (evalBefore - evalAfter) : (evalAfter - evalBefore);
+
+            if (loss <= 0.05) return "Best Move";   
+            if (loss <= 0.20) return "Excellent";   
+            if (loss <= 0.50) return "Good";        
+            if (loss <= 1.00) return "Inaccuracy";   
+            if (loss <= 2.00) return "Mistake";    
+            return "Blunder";                        
+        }
+
 
 
 

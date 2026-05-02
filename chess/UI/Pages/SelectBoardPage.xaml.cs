@@ -14,7 +14,7 @@ namespace chess
         private int selectMinutes;
         bool IsAi=false;
 
-        // مسارات الصور (تأكد من صحتها في جهازك)
+       
         private readonly string[] imagePaths = new string[]
         {
             @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201924.png",
@@ -77,14 +77,8 @@ namespace chess
             if (!IsAi)
             {
                 GameSettingsPlayOffline.SelectedBoard = SelectedBoardNumber;
-                MainWindow gameWindow = new MainWindow(GameSettingsPlayOffline.SelectedTime, GameSettingsPlayOffline.SelectedBoard);
-
-                gameWindow.Show();
-                Window currentWindow = Window.GetWindow(this);
-                if (currentWindow != null)
-                {
-                    currentWindow.Close();
-                }
+               
+                this.NavigationService.Navigate(new MainPage(GameSettingsPlayOffline.SelectedTime, GameSettingsPlayOffline.SelectedBoard));
             }
             else
             {

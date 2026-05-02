@@ -1,10 +1,12 @@
 ﻿using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Navigation;
 
 namespace chess
 {
-    public partial class RegisterWindow : Window
+    public partial class RegisterPage : Page
     {
-        public RegisterWindow()
+        public RegisterPage()
         {
             InitializeComponent();
         }
@@ -30,15 +32,19 @@ namespace chess
             MessageBox.Show("Account created successfully! You can now login.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
 
            
-            LoginWindow loginWindow = new LoginWindow();
-            loginWindow.Show();
-            this.Close();
+            if (this.NavigationService != null)
+            {
+                this.NavigationService.Navigate(new LoginPage());
+            }
         }
+
         private void BackToLogin_Click(object sender, RoutedEventArgs e)
         {
-            LoginWindow login = new LoginWindow();
-            login.Show();
-            this.Close();
+            
+            if (this.NavigationService != null)
+            {
+                this.NavigationService.Navigate(new LoginPage());
+            }
         }
     }
 }

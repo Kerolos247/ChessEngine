@@ -1,13 +1,18 @@
 ﻿using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Navigation;
 
 namespace chess
 {
-    public partial class LoginWindow : Window
+    /// <summary>
+    /// Interaction logic for LoginPage.xaml
+    /// </summary>
+    public partial class LoginPage : Page
     {
-        public LoginWindow()
+        public LoginPage()
         {
             InitializeComponent();
-           
+            //this.ShowsNavigationUI = false;
         }
 
         private void Login_Click(object sender, RoutedEventArgs e)
@@ -17,10 +22,11 @@ namespace chess
 
             if (!string.IsNullOrEmpty(username) && !string.IsNullOrEmpty(password))
             {
-              
-                StartWindow mainWindow = new StartWindow();
-                mainWindow.Show();
-                this.Close();
+                
+                if (this.NavigationService != null)
+                {
+                    this.NavigationService.Navigate(new StartPage());
+                }
             }
             else
             {
@@ -30,9 +36,11 @@ namespace chess
 
         private void Register_Click(object sender, RoutedEventArgs e)
         {
-            RegisterWindow registerWindow = new RegisterWindow();
-            registerWindow.Show();
-            this.Close();
+           
+            if (this.NavigationService != null)
+            {
+                this.NavigationService.Navigate(new RegisterPage());
+            }
         }
     }
 }

@@ -149,6 +149,7 @@ namespace chess.UI.Controls
 
         public void MovePieceUI(string from, string to)
         {
+
             ChessCanvas.Dispatcher.Invoke(() =>
             {
                 int fromCol = from[0] - 'a';

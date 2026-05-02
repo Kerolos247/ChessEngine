@@ -19,13 +19,13 @@ namespace chess
         private void PlayFriend_Click(object sender, RoutedEventArgs e)
         {
             MainMenu.Visibility = Visibility.Collapsed;
-            PlayFrame.Navigate(new PlayFriendOfflinePage(false)); // الانتقال لصفحة الصديق
+            PlayFrame.Navigate(new PlayFriendOfflinePage(false));
         }
 
         private void PlayCoach_Click(object sender, RoutedEventArgs e)
         {
             //MainMenu.Visibility = Visibility.Collapsed;
-            //PlayFrame.Navigate(new PlayCoachPage());    // الانتقال لصفحة المدرب
+            //PlayFrame.Navigate(new PlayCoachPage());  
         }
     }
 }
