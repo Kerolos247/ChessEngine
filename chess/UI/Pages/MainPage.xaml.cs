@@ -17,13 +17,13 @@ using chess.UI.Effects;
 using chess.Models;
 using System.Windows.Media.Animation;
 using System.Diagnostics;
-
+using System.Windows.Input;
 namespace chess
 {
-    
+
     public partial class MainPage : Page
     {
-        private readonly ChessRules game = new ChessRules();
+        private readonly ChessRules game;
         private readonly BoardUI boardUI;
         private DispatcherTimer Game_Loop;
         private readonly Crosshair crosshairControl;
@@ -181,11 +181,13 @@ namespace chess
                 string to = bestmove.Substring(2, 2);
                 string fenafter = boardUI.BoardToFEN();
                 boardUI.TryMove(from, to);
+
+
                 move newMove = new move { From = from, To = to };
                 movesList.Add(newMove);
 
-                string tactics = await Playingstockfish.GetMoveTacticsAsync(fen, bestmove, fenafter);
-                MessageBox.Show(tactics);
+                //string tactics = await Playingstockfish.GetMoveTacticsAsync(fen, bestmove, fenafter);
+                //MessageBox.Show(tactics);
             }
         }
 
