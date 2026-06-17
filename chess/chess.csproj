@@ -16,6 +16,7 @@
   <ItemGroup>
     <PackageReference Include="ChessDotNet" Version="1.0.0" />
     <PackageReference Include="ChessDotNetCore" Version="1.6.0" />
+    <PackageReference Include="NAudio" Version="2.3.0" />
   </ItemGroup>
 
   <ItemGroup>

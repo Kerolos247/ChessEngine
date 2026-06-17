@@ -5,54 +5,102 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       mc:Ignorable="d" 
       d:DesignHeight="600" d:DesignWidth="1000"
-      Title="Chess App"
-      Background="#121212">
+      Title="Chess Dashboard">
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FF0F0F1A" Offset="0"/>
+                <GradientStop Color="#FF1A1A2E" Offset="1"/>
+            </LinearGradientBrush>
+        </Grid.Background>
 
-        <!-- Sidebar -->
-        <StackPanel Background="#1E1E1E" Grid.Column="0">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="240"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-            <TextBlock Text="♟ Chess App"
-                       Foreground="White"
-                       FontSize="22"
-                       FontWeight="Bold"
-                       Margin="20"
-                       HorizontalAlignment="Center"/>
+            <Border Grid.Column="0" Background="#FF16213E" CornerRadius="0,30,30,0" Margin="0,0,10,0">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="15" Color="Black" Opacity="0.3" Direction="0" ShadowDepth="2"/>
+                </Border.Effect>
 
-            <Button Content="Play"
-                    Click="Play_Click"
-                    Margin="10"
-                    Height="50"
-                    Background="#2E7D32"
-                    Foreground="White"
-                    Cursor="Hand"/>
+                <StackPanel Margin="15">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,50">
+                        <TextBlock Text="♟" Foreground="#FF6C63FF" FontSize="28" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="CHESS APP" Foreground="White" FontSize="20" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                    </StackPanel>
 
-            <Button Content="Profile"
-                    Click="Profile_Click"
-                    Margin="10"
-                    Height="50"
-                    Background="#1565C0"
-                    Foreground="White"
-                    Cursor="Hand"/>
+                    <Button Height="55" Margin="0,5" Click="Play_Click" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="{x:Type Button}">
+                                <Border x:Name="border" Background="Transparent" CornerRadius="15">
+                                    <StackPanel Orientation="Horizontal" Margin="20,0">
+                                        <TextBlock Text="▶" Foreground="{TemplateBinding Foreground}" FontSize="16" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                                        <TextBlock Text="PLAY NOW" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="border" Property="Background" Value="#15FFFFFF"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
 
-            <Button Content="Solve Puzzles"
-                    Click="Puzzles_Click"
-                    Margin="10"
-                    Height="50"
-                    Background="#6A1B9A"
-                    Foreground="White"
-                    Cursor="Hand"/>
-        </StackPanel>
+                    <Button Height="55" Margin="0,5" Click="Profile_Click" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="{x:Type Button}">
+                                <Border x:Name="border" Background="Transparent" CornerRadius="15">
+                                    <StackPanel Orientation="Horizontal" Margin="20,0">
+                                        <TextBlock Text="👤" Foreground="{TemplateBinding Foreground}" FontSize="16" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                                        <TextBlock Text="MY PROFILE" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="border" Property="Background" Value="#15FFFFFF"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
 
-        <!-- Content Area -->
-        <!-- هذا الـ Frame الداخلي سيظل موجوداً لعرض محتوى كل قسم (لعب، بروفايل، إلخ) -->
-        <Frame x:Name="ContentFrame"
-               Grid.Column="1"
-               NavigationUIVisibility="Hidden"/>
+                    <Button Height="55" Margin="0,5" Click="Puzzles_Click" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="{x:Type Button}">
+                                <Border x:Name="border" Background="Transparent" CornerRadius="15">
+                                    <StackPanel Orientation="Horizontal" Margin="20,0">
+                                        <TextBlock Text="🧩" Foreground="{TemplateBinding Foreground}" FontSize="16" VerticalAlignment="Center" Margin="0,0,15,0"/>
+                                        <TextBlock Text="PUZZLES" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="border" Property="Background" Value="#15FFFFFF"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Column="1" Margin="20">
+                <Border CornerRadius="25" Background="#10FFFFFF" BorderThickness="1" BorderBrush="#15FFFFFF">
+                    <Frame x:Name="ContentFrame" NavigationUIVisibility="Hidden">
+                        <Frame.Content>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="♟" Foreground="#20FFFFFF" FontSize="120" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Welcome back, Grandmaster!" Foreground="#FFB0B0C0" FontSize="18" Margin="0,20,0,0"/>
+                            </StackPanel>
+                        </Frame.Content>
+                    </Frame>
+                </Border>
+            </Grid>
+        </Grid>
     </Grid>
 </Page>

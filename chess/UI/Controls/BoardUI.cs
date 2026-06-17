@@ -15,6 +15,7 @@ namespace chess.UI.Controls
     public class BoardUI
     {
         public event Action<bool> MoveResult;
+        public event Action<string,string,string> Calculate;
         public event Action<string> IsEatMove;
 
         private readonly Canvas _chessCanvas;
@@ -53,7 +54,6 @@ namespace chess.UI.Controls
 
         public void Tile_Click(object sender, MouseButtonEventArgs e)
         {
-            
             Point pos = e.GetPosition(_chessCanvas);
             int col = (int)(pos.X / TileSize);
             int row = (int)(pos.Y / TileSize);
@@ -67,10 +67,17 @@ namespace chess.UI.Controls
             }
             else
             {
+                string BeforFen = BoardToFEN();
+
+                string fullMove = _selectionVisualizer.SelectedSquare + square;
+
                 bool move = TryMove(_selectionVisualizer.SelectedSquare, square);
+                string AfterFen = BoardToFEN();
+
                 if (move)
                 {
                     MoveResult?.Invoke(true);
+                    Calculate?.Invoke(BeforFen, AfterFen, fullMove);
                 }
                 _selectionVisualizer.ClearHighlights();
                 _selectionVisualizer.SelectedSquare = null;

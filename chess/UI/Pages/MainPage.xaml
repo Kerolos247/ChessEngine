@@ -4,113 +4,120 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
       mc:Ignorable="d" 
-      d:DesignHeight="600" d:DesignWidth="850"
+      d:DesignHeight="650" d:DesignWidth="950"
       Title="Chess Game">
 
-    <Grid Background="#161512">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="520"/>
-            <ColumnDefinition Width="35"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+    <Grid>
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FF0F0F1A" Offset="0"/>
+                <GradientStop Color="#FF1E1E38" Offset="1"/>
+            </LinearGradientBrush>
+        </Grid.Background>
 
-        <!-- منطقة رقعة الشطرنج -->
-        <Grid Grid.Column="0">
-            <Canvas x:Name="ChessCanvas"
-                    Background="#262421"
-                    Panel.ZIndex="0"/>
+        <Grid Margin="15">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="30"/>
+                <ColumnDefinition Width="280"/>
+            </Grid.ColumnDefinitions>
 
-            <Canvas x:Name="OverlayCanvas"
-                    Background="Transparent"
-                    Panel.ZIndex="1"
-                    IsHitTestVisible="True"
-                    MouseDown="Overlay_MouseDown"
-                    MouseMove="Overlay_MouseMove"
-                    MouseUp="Overlay_MouseUp"/>
+            <Viewbox Grid.Column="0" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10">
+                <Border CornerRadius="15" Background="#FF252545" Padding="8">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="25" Color="Black" Opacity="0.5" ShadowDepth="5"/>
+                    </Border.Effect>
+
+                    <Grid Width="500" Height="500">
+                        <Canvas x:Name="ChessCanvas" Background="#FF2E2E4D" Panel.ZIndex="0"/>
+                        <Canvas x:Name="OverlayCanvas"
+                                Background="Transparent"
+                                Panel.ZIndex="1"
+                                IsHitTestVisible="True"
+                                MouseDown="Overlay_MouseDown"
+                                MouseMove="Overlay_MouseMove"
+                                MouseUp="Overlay_MouseUp"/>
+                    </Grid>
+                </Border>
+            </Viewbox>
+
+            <Grid Grid.Column="1" Margin="5,20">
+                <Border x:Name="EvalBarBackground" Background="#FF161626" CornerRadius="6" BorderBrush="#FF3D3D5C" BorderThickness="1">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="10" Color="Black" Opacity="0.3"/>
+                    </Border.Effect>
+                </Border>
+
+                <Border x:Name="WhiteEvalPart" Background="#FFFFFFFF" VerticalAlignment="Bottom" Height="290" CornerRadius="0,0,6,6"/>
+
+                <Rectangle Fill="#FF6C63FF" Height="2" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0.6"/>
+            </Grid>
+
+            <Border Grid.Column="2" Background="#FF1E1E33" CornerRadius="20" Margin="15,20,5,20" BorderBrush="#FF2E2E4D" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="15" Color="Black" Opacity="0.4" ShadowDepth="3"/>
+                </Border.Effect>
+
+                <Grid Margin="15">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <WrapPanel x:Name="BlackCapturedPanel" Grid.Row="0" Orientation="Horizontal" Margin="5,0,5,10" HorizontalAlignment="Left"/>
+
+                    <Border Grid.Row="1" Background="#FF111122" CornerRadius="12" Padding="15,10" BorderBrush="#FF2E2E4D" BorderThickness="1">
+                        <Grid>
+                            <TextBlock Text="♟ BLACK" Foreground="#FFB0B0C0" FontSize="11" FontWeight="Bold" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                            <TextBlock Name="TopTimerText" Text="15:00" Foreground="White" FontSize="32" FontWeight="Bold" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Border Background="#206C63FF" CornerRadius="8" Padding="12,6" BorderBrush="#FF6C63FF" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Fill="#FFFF5555" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="LIVE MATCH" Foreground="White" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <Border Grid.Row="3" Background="#FF2E2E4D" CornerRadius="12" Padding="15,10" BorderBrush="#FF6C63FF" BorderThickness="1.5">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="10" Color="#FF6C63FF" Opacity="0.2" ShadowDepth="0"/>
+                        </Border.Effect>
+                        <Grid>
+                            <TextBlock Text="♙ WHITE" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                            <TextBlock Name="BottomTimerText" Text="15:00" Foreground="#FF6C63FF" FontSize="32" FontWeight="Bold" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
+
+                    <WrapPanel x:Name="WhiteCapturedPanel" Grid.Row="4" Orientation="Horizontal" Margin="5,10,5,0" HorizontalAlignment="Left"/>
+
+                    <Button Grid.Row="5" Height="45" Margin="0,15,0,0" Click="BackToMenu_Click" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="{x:Type Button}">
+                                <Border x:Name="btnBorder" Background="Transparent" BorderBrush="#FF3E8EDE" BorderThickness="2" CornerRadius="12">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="🏠 " FontSize="14" VerticalAlignment="Center"/>
+                                        <TextBlock Text="LEAVE MATCH" Foreground="#FF3E8EDE" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="btnBorder" Property="Background" Value="#153E8EDE"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                </Grid>
+            </Border>
         </Grid>
-
-        <!-- شريط التقييم (Eval Bar) -->
-        <Grid Grid.Column="1" Margin="5,10,5,10">
-            <Border x:Name="EvalBarBackground" 
-                    Background="#21201d" 
-                    CornerRadius="3"
-                    BorderBrush="#403d39"
-                    BorderThickness="1"/>
-
-            <Border x:Name="WhiteEvalPart" 
-                    Background="#ffffff" 
-                    VerticalAlignment="Bottom" 
-                    Height="270" 
-                    CornerRadius="0,0,3,3"/>
-
-            <Rectangle Fill="#403d39" Height="1" VerticalAlignment="Center" IsHitTestVisible="False"/>
-        </Grid>
-
-        <!-- اللوحة الجانبية (المؤقتات والقطع المأكولة) -->
-        <StackPanel Grid.Column="2" Margin="10" VerticalAlignment="Center">
-
-            <!-- القطع السوداء المأكولة -->
-            <WrapPanel x:Name="BlackCapturedPanel" 
-                       Orientation="Horizontal" 
-                       Margin="0,0,0,10" 
-                       HorizontalAlignment="Center"
-                       Width="240"/>
-
-            <!-- مؤقت الأسود -->
-            <Border Background="#262421" CornerRadius="4" Padding="10" Margin="0,0,0,10" BorderBrush="#403d39" BorderThickness="1">
-                <TextBlock Name="TopTimerText"
-                           Text="15:00"
-                           Foreground="White"
-                           FontSize="40"
-                           FontWeight="SemiBold"
-                           HorizontalAlignment="Center"/>
-            </Border>
-
-            <!-- علامة المباراة المباشرة -->
-            <Border Background="#629924" CornerRadius="2" Padding="8" Margin="0,0,0,10">
-                <TextBlock Text="LIVE GAME"
-                           Foreground="White"
-                           FontSize="14"
-                           FontWeight="Bold"
-                           HorizontalAlignment="Center"/>
-            </Border>
-
-            <!-- مؤقت الأبيض -->
-            <Border Background="#ffffff" CornerRadius="4" Padding="10" BorderBrush="#cccccc" BorderThickness="1">
-                <TextBlock Name="BottomTimerText"
-                           Text="15:00"
-                           Foreground="#262421"
-                           FontSize="40"
-                           FontWeight="SemiBold"
-                           HorizontalAlignment="Center"/>
-            </Border>
-
-            <!-- القطع البيضاء المأكولة -->
-            <WrapPanel x:Name="WhiteCapturedPanel" 
-                       Orientation="Horizontal" 
-                       Margin="0,10,0,0" 
-                       HorizontalAlignment="Center"
-                       Width="240"/>
-
-            <!-- زر العودة للقائمة -->
-            <Button Content="🏠 Back to Menu" 
-                    Click="BackToMenu_Click"
-                    Background="#312e2b" 
-                    Foreground="#BABABA" 
-                    BorderBrush="#403d39"
-                    BorderThickness="1"
-                    Height="40" 
-                    Margin="0,20,0,0" 
-                    Cursor="Hand"
-                    FontSize="14" 
-                    FontWeight="SemiBold">
-                <Button.Resources>
-                    <Style TargetType="Border">
-                        <Setter Property="CornerRadius" Value="4"/>
-                    </Style>
-                </Button.Resources>
-            </Button>
-
-        </StackPanel>
     </Grid>
 </Page>

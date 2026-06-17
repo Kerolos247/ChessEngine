@@ -11,22 +11,20 @@ namespace chess
     public partial class SelectBoardPage : Page
     {
         public int SelectedBoardNumber { get; private set; } = -1;
-        private int selectMinutes;
         bool IsAi=false;
 
        
         private readonly string[] imagePaths = new string[]
         {
-            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201924.png",
-            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201605.png",
-            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201646.png",
-            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-03-17 201836.png",
+            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-06-17 110911.png",
+            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-06-17 110411.png",
+            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-06-17 110809.png",
+            @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-06-17 110840.png",
         };
 
         public SelectBoardPage(int minutes,bool IsAi)
         {
             InitializeComponent();
-            this.selectMinutes = minutes;
             LoadImagesToUI();
             this.IsAi = IsAi;
         }
@@ -74,16 +72,14 @@ namespace chess
                 MessageBox.Show("من فضلك اختر لوحة أولاً!");
                 return;
             }
+            GameSettingsPlayOffline.SelectedBoard = SelectedBoardNumber;
             if (!IsAi)
             {
-                GameSettingsPlayOffline.SelectedBoard = SelectedBoardNumber;
-               
                 this.NavigationService.Navigate(new MainPage(GameSettingsPlayOffline.SelectedTime, GameSettingsPlayOffline.SelectedBoard));
             }
             else
             {
-                ChooseLevelAiPage chooseLevelPage = new ChooseLevelAiPage(GameSettingsPlayOffline.SelectedTime, GameSettingsPlayOffline.SelectedBoard);
-                this.NavigationService.Navigate(chooseLevelPage);
+                this.NavigationService.Navigate(new ChooseLevelAiPage(GameSettingsPlayOffline.SelectedTime, GameSettingsPlayOffline.SelectedBoard));
             }
         }
 

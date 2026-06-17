@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Collections.Generic; 
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -18,11 +18,13 @@ using chess.Models;
 using System.Windows.Media.Animation;
 using System.Diagnostics;
 using System.Windows.Input;
+using System.Runtime.CompilerServices;
+
 namespace chess
 {
-
     public partial class MainPage : Page
     {
+        
         private readonly ChessRules game;
         private readonly BoardUI boardUI;
         private DispatcherTimer Game_Loop;
@@ -30,12 +32,16 @@ namespace chess
         private readonly ChessAiEngine Ai;
         private readonly StockfishEngine Analsisstockfish;
         private readonly StockfishEngine Playingstockfish;
+        private readonly StockfishEngine Calculate;
         private readonly AIService AIService;
         private DispatcherTimer gameClock;
         private readonly TimeManagement timeMangment;
         private readonly BoardOverlay boardOverlay;
         private AILevel Ailevel;
         List<move> movesList = new List<move>();
+
+       
+        private bool _isDraggingChessPiece = false;
 
         public MainPage(int Minutes, int boardNumber, AILevel Ailevel = AILevel.None)
         {
@@ -44,11 +50,11 @@ namespace chess
             this.Ailevel = Ailevel;
             boardOverlay = new BoardOverlay();
             timeMangment = new TimeManagement(Minutes);
-           
             game = new ChessRules();
 
-            
             boardUI = new BoardUI(ChessCanvas, game, boardNumber);
+
+
 
             crosshairControl = new Crosshair(ChessCanvas);
 
@@ -56,15 +62,17 @@ namespace chess
 
             Playingstockfish = new StockfishEngine(stockfishPath);
             Analsisstockfish = new StockfishEngine(stockfishPath);
+            Calculate=new StockfishEngine(stockfishPath);
 
             Ai = new ChessAiEngine(boardUI, Player.Black);
 
             AIService = new AIService(Ai, Playingstockfish);
 
             boardUI.MoveResult += BoardUI_MoveResult;
+            boardUI.Calculate += Calaculate_Eval;
+
             boardUI.IsEatMove += BoardUI_IsEatMove;
 
-           
             this.Loaded += (s, e) =>
             {
                 var window = Window.GetWindow(this);
@@ -75,7 +83,6 @@ namespace chess
                 }
             };
 
-           
             this.Unloaded += (s, e) =>
             {
                 try
@@ -127,7 +134,6 @@ namespace chess
             var result = MessageBox.Show("Are you sure you want to quit the game?", "Exit Game", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (result == MessageBoxResult.Yes)
             {
-               
                 NavigationService?.Navigate(new StartPage());
             }
         }
@@ -138,14 +144,46 @@ namespace chess
             SetFormattingWhite(timeMangment.GetWhiteTime());
         }
 
-        private async void BoardUI_MoveResult(bool obj)
+        private void BoardUI_MoveResult(bool obj)
         {
+            //Task<string> GetMoveTacticsAsync(string fenBefore, string move, string fenAfter)
+           
             if (obj)
             {
                 string fen = boardUI.BoardToFEN();
-                StockfishAnalysis analysis = await Analsisstockfish.AnalyzePositionAsync(fen);
-                UpdateEvalBarFromStockfish(analysis);
+                UpdateEvalBar(fen);
             }
+        }
+        private async void Calaculate_Eval(string fenBefor, string fenAfter, string move)
+        {
+            try
+            {
+               
+                string report = await Calculate.GetMoveTacticsAsync(fenBefor, move, fenAfter); 
+                string mood = DetermineMood(report);
+
+              
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error during calculating tactics: {ex.Message}");
+            }
+        }
+
+        
+        private string DetermineMood(string report)
+        {
+            string r = report.ToLower();
+            if (r.Contains("blunder")) return "bad";
+            if (r.Contains("inaccuracy")) return "Inaccuracy";
+            if (r.Contains("mistak")) return "mistak";
+            return "good";
+        }
+
+        private async void UpdateEvalBar(string fen)
+        {
+            StockfishAnalysis analysis = await Analsisstockfish.AnalyzePositionAsync(fen);
+            UpdateEvalBarFromStockfish(analysis);
         }
 
         private async void Game_Loop_Tick(object? sender, EventArgs e)
@@ -182,12 +220,8 @@ namespace chess
                 string fenafter = boardUI.BoardToFEN();
                 boardUI.TryMove(from, to);
 
-
                 move newMove = new move { From = from, To = to };
                 movesList.Add(newMove);
-
-                //string tactics = await Playingstockfish.GetMoveTacticsAsync(fen, bestmove, fenafter);
-                //MessageBox.Show(tactics);
             }
         }
 
@@ -216,7 +250,23 @@ namespace chess
 
         private void MainWindow_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
+            if (e.OriginalSource != OverlayCanvas &&
+                !(e.OriginalSource is System.Windows.FrameworkContentElement) &&
+                !OverlayCanvas.IsAncestorOf(e.OriginalSource as System.Windows.DependencyObject))
+            {
+                return;
+            }
+
+          
+            if (e.ChangedButton == MouseButton.Left && e.MouseDevice.LeftButton == MouseButtonState.Pressed)
+            {
+                _isDraggingChessPiece = true;
+            }
+
             boardUI.Tile_Click(sender, e);
+
+           
+
             if (e.MouseDevice.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
             {
                 OverlayCanvas.Children.Clear();
@@ -275,6 +325,7 @@ namespace chess
 
         private void Overlay_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
+
             if (e.RightButton == System.Windows.Input.MouseButtonState.Pressed)
             {
                 Point pos = e.GetPosition(OverlayCanvas);
@@ -299,6 +350,17 @@ namespace chess
 
         private void Overlay_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
+           
+            if (e.ChangedButton == MouseButton.Left && _isDraggingChessPiece)
+            {
+                _isDraggingChessPiece = false;
+
+              
+                boardUI.Tile_Click(sender, e);
+                return;
+            }
+
+          
             DrawArrowHead();
             boardOverlay.Restart();
         }
@@ -350,6 +412,7 @@ namespace chess
             return piece == "♙" || piece == "♖" || piece == "♘" ||
                    piece == "♗" || piece == "♕" || piece == "♔";
         }
+
 
         private void AddCapturedPiece(string piece)
         {

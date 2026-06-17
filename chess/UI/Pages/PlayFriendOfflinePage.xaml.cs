@@ -10,7 +10,8 @@ namespace chess
 {
     public partial class PlayFriendOfflinePage : Page
     {
-       
+
+        
         private int selectedTime = 10;
         bool IsAi = false;
 
@@ -25,7 +26,7 @@ namespace chess
         {
             if (sender is Button btn && btn.Tag != null)
             {
-               
+                
                 GameSettingsPlayOffline.SelectedTime = int.Parse(btn.Tag.ToString());
 
                 
