@@ -1,0 +1,61 @@
+﻿<Page x:Class="chess.UI.Pages.JoinRoomPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="#1A1A1B" Title="JoinRoomPage">
+
+    <Grid>
+        <!-- زر الرجوع -->
+        <Button Click="Back_Click" HorizontalAlignment="Left" VerticalAlignment="Top" 
+                Margin="30" Background="Transparent" BorderThickness="0" Cursor="Hand">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="⬅" Foreground="#A0A0A0" FontSize="20" Margin="0,0,8,0"/>
+                <TextBlock Text="Back" Foreground="#A0A0A0" FontSize="18"/>
+            </StackPanel>
+        </Button>
+
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="450">
+
+            <TextBlock Text="Join Room" Foreground="White" FontSize="32" FontWeight="Bold" 
+                       HorizontalAlignment="Center" Margin="0,0,0,10"/>
+
+            <TextBlock Text="Enter the 6-character room code to enter the game:" 
+                       Foreground="#A0A0A0" FontSize="15" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,30"/>
+
+            <!-- Box إدخال الكود -->
+            <Border Background="#262421" CornerRadius="12" Padding="8" Margin="0,0,0,20">
+                <TextBox x:Name="TxtRoomCode" 
+                         Background="Transparent" 
+                         Foreground="#81B64C" 
+                         BorderThickness="0" 
+                         FontSize="28" 
+                         FontWeight="Bold" 
+                         HorizontalContentAlignment="Center" 
+                         VerticalContentAlignment="Center"
+                         MaxLength="6"
+                         CharacterCasing="Upper"
+                         GotFocus="TxtRoomCode_GotFocus"
+                         TextChanged="TxtRoomCode_TextChanged"/>
+            </Border>
+
+            <!-- رسالة خطأ أو تنبيه لو الكود غير صحيح -->
+            <TextBlock x:Name="TxtError" Text="" Foreground="#E74C3C" FontSize="14" 
+                       HorizontalAlignment="Center" Margin="0,0,0,15" Visibility="Collapsed"/>
+
+            <!-- زر الانضمام مع حواف دائرية مضبوطة بواسطة Border -->
+            <Border Background="#81B64C" CornerRadius="8" Height="50" Margin="0,10,0,0">
+                <Button x:Name="BtnJoin" Click="JoinGame_Click" Background="Transparent" BorderThickness="0" 
+                        Cursor="Hand" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="🎮" FontSize="20" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="TxtBtnStatus" Text="Join Match" Foreground="White" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Border>
+
+            <!-- ملحوظة اللون -->
+            <TextBlock Text="You will play as Black ♚" Foreground="#A0A0A0" FontSize="13" 
+                       HorizontalAlignment="Center" Margin="0,20,0,0"/>
+
+        </StackPanel>
+    </Grid>
+</Page>

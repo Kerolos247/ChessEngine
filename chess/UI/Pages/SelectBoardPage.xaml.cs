@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using chess.Models;
+using chess.UI.Pages;
 
 namespace chess
 {
@@ -12,8 +13,9 @@ namespace chess
     {
         public int SelectedBoardNumber { get; private set; } = -1;
         bool IsAi=false;
+        bool IsOnlineGame=false;
 
-       
+
         private readonly string[] imagePaths = new string[]
         {
             @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-06-17 110911.png",
@@ -22,11 +24,12 @@ namespace chess
             @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-06-17 110840.png",
         };
 
-        public SelectBoardPage(int minutes,bool IsAi)
+        public SelectBoardPage(int minutes,bool IsAi,bool IsOnlineGame)
         {
             InitializeComponent();
             LoadImagesToUI();
             this.IsAi = IsAi;
+            this.IsOnlineGame = IsOnlineGame;
         }
 
         private void LoadImagesToUI()
@@ -73,9 +76,13 @@ namespace chess
                 return;
             }
             GameSettingsPlayOffline.SelectedBoard = SelectedBoardNumber;
-            if (!IsAi)
+            if (!IsAi&&!IsOnlineGame)
             {
-                this.NavigationService.Navigate(new MainPage(GameSettingsPlayOffline.SelectedTime, GameSettingsPlayOffline.SelectedBoard));
+                this.NavigationService.Navigate(new MainPage(GameSettingsPlayOffline.SelectedTime, GameSettingsPlayOffline.SelectedBoard, IsOnlineGame));
+            }
+            else if (IsOnlineGame)
+            {
+                this.NavigationService.Navigate(new CreateRoomPage());
             }
             else
             {

@@ -8,7 +8,8 @@
             <TextBlock Text="اختر نمط اللعب" Foreground="White" FontSize="32" FontWeight="Bold" 
                        HorizontalAlignment="Center" Margin="0,0,0,40"/>
 
-            <UniformGrid Columns="3" Width="700" Height="200">
+            <!-- تم تعديل عرض الـ UniformGrid والأعمدة إلى 4 ليستوعب الزر الجديد بشكل متناسق -->
+            <UniformGrid Columns="4" Width="900" Height="200">
                 <Button Click="PlayBot_Click" Margin="10" Background="#262421" BorderThickness="0">
                     <StackPanel>
                         <TextBlock Text="🤖" FontSize="40" HorizontalAlignment="Center"/>
@@ -27,6 +28,14 @@
                     <StackPanel>
                         <TextBlock Text="🎓" FontSize="40" HorizontalAlignment="Center"/>
                         <TextBlock Text="Play Coach" Foreground="White" FontSize="18" Margin="5"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- الزر الجديد: Play Online -->
+                <Button Click="PlayOnline_Click" Margin="10" Background="#262421" BorderThickness="0">
+                    <StackPanel>
+                        <TextBlock Text="🌐" FontSize="40" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Play Online" Foreground="White" FontSize="18" Margin="5"/>
                     </StackPanel>
                 </Button>
             </UniformGrid>

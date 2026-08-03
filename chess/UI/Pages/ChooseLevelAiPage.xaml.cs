@@ -53,7 +53,7 @@ namespace chess
                 MessageBox.Show("" + selectedDifficulty);
                 return;
             }
-            this.NavigationService.Navigate(new MainPage(_minutes, _board, selectedDifficulty));
+            this.NavigationService.Navigate(new MainPage(_minutes, _board, false, selectedDifficulty));
         }
 
         private void ResetButtonEffects()

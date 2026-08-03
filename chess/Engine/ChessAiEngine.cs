@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
 using chess.UI.Controls;
 using ChessDotNet;
 
@@ -12,16 +10,16 @@ namespace chess.Engine
         private readonly Player aiPlayer;
         public int maxDepth = 20;
 
-        private Dictionary<string, (int depth, int score, int flag)> transpositionTable = new();
+        private Dictionary<string, (int depth, int score, int flag)> transpositionTable = new Dictionary<string, (int depth, int score, int flag)>();
 
-        private static readonly Dictionary<string, int> PieceValues = new()
+        private static readonly Dictionary<string, int> PieceValues = new Dictionary<string, int>()
         {
             {"♙", 100}, {"♟", 100},
             {"♘", 320}, {"♞", 320},
             {"♗", 330}, {"♝", 330},
             {"♖", 500}, {"♜", 500},
             {"♕", 900}, {"♛", 900},
-            {"♔", 20000}, {"♚", 20000},
+            {"♔", 20000}, {"♚", 20000}
         };
 
         public ChessAiEngine(BoardUI boardUI, Player aiPlayer)
@@ -40,16 +38,19 @@ namespace chess.Engine
                 string currentBest = null;
                 int bestScore = int.MinValue + 1;
 
-                var moves = GetAllValidMoves(boardUI, aiPlayer);
+                List<(string From, string To)> moves = GetAllValidMoves(boardUI, aiPlayer);
                 OrderMoves(boardUI, moves, aiPlayer);
 
                 foreach (var move in moves)
                 {
                     int seeBefore = SEE(boardUI, move, aiPlayer);
-                    if (seeBefore < -50) continue;
+                    if (seeBefore < -50)
+                    {
+                        continue;
+                    }
 
                     BoardUI temp = CloneBoard(boardUI);
-                    temp.TryMove(move.From, move.To);
+                    temp.TryMove(move.From, move.To, boardUI.currentPlayerOnline);
 
                     int score = MiniMax(temp, depth - 1, int.MinValue + 1, int.MaxValue - 1, false);
 
@@ -61,7 +62,9 @@ namespace chess.Engine
                 }
 
                 if (currentBest != null)
+                {
                     bestMove = currentBest;
+                }
             }
 
             return bestMove;
@@ -69,55 +72,126 @@ namespace chess.Engine
 
         private int MiniMax(BoardUI board, int depth, int alpha, int beta, bool maximizing)
         {
-            string boardKey = BoardToString(board) + (maximizing ? "1" : "0");
-
-            if (transpositionTable.TryGetValue(boardKey, out var entry) && entry.depth >= depth)
+            string turnFlag = "";
+            if (maximizing)
             {
-                if (entry.flag == 0) return entry.score;
-                if (entry.flag == 1) alpha = Math.Max(alpha, entry.score);
-                if (entry.flag == 2) beta = Math.Min(beta, entry.score);
-                if (alpha >= beta) return entry.score;
+                turnFlag = "1";
+            }
+            else
+            {
+                turnFlag = "0";
+            }
+            string boardKey = BoardToString(board) + turnFlag;
+
+            if (transpositionTable.TryGetValue(boardKey, out var entry))
+            {
+                if (entry.depth >= depth)
+                {
+                    if (entry.flag == 0)
+                    {
+                        return entry.score;
+                    }
+                    if (entry.flag == 1)
+                    {
+                        alpha = Math.Max(alpha, entry.score);
+                    }
+                    if (entry.flag == 2)
+                    {
+                        beta = Math.Min(beta, entry.score);
+                    }
+                    if (alpha >= beta)
+                    {
+                        return entry.score;
+                    }
+                }
             }
 
             if (depth == 0)
+            {
                 return Quiescence(board, alpha, beta, maximizing);
+            }
 
-            Player currentPlayer = maximizing ? aiPlayer : Opponent(aiPlayer);
-            var moves = GetAllValidMoves(board, currentPlayer);
+            Player currentPlayer;
+            if (maximizing)
+            {
+                currentPlayer = aiPlayer;
+            }
+            else
+            {
+                currentPlayer = Opponent(aiPlayer);
+            }
+
+            List<(string From, string To)> moves = GetAllValidMoves(board, currentPlayer);
 
             if (moves.Count == 0)
+            {
                 return EvaluateBoard(board);
+            }
 
             OrderMoves(board, moves, currentPlayer);
 
             int originalAlpha = alpha;
-            int bestValue = maximizing ? int.MinValue + 1 : int.MaxValue - 1;
+            int bestValue;
+            if (maximizing)
+            {
+                bestValue = int.MinValue + 1;
+            }
+            else
+            {
+                bestValue = int.MaxValue - 1;
+            }
 
             foreach (var move in moves)
             {
                 int see = SEE(board, move, currentPlayer);
-                if (see < -150) continue;
+                if (see < -150)
+                {
+                    continue;
+                }
 
                 BoardUI temp = CloneBoard(board);
-                temp.TryMove(move.From, move.To);
+                temp.TryMove(move.From, move.To, board.currentPlayerOnline);
 
-                int eval = MiniMax(temp, depth - 1, alpha, beta, !maximizing);
+                bool nextMaximizing = !maximizing;
+                int eval = MiniMax(temp, depth - 1, alpha, beta, nextMaximizing);
 
                 if (maximizing)
                 {
-                    if (eval > bestValue) bestValue = eval;
+                    if (eval > bestValue)
+                    {
+                        bestValue = eval;
+                    }
                     alpha = Math.Max(alpha, eval);
                 }
                 else
                 {
-                    if (eval < bestValue) bestValue = eval;
+                    if (eval < bestValue)
+                    {
+                        bestValue = eval;
+                    }
                     beta = Math.Min(beta, eval);
                 }
 
-                if (beta <= alpha) break;
+                if (beta <= alpha)
+                {
+                    break;
+                }
             }
 
-            int flag = bestValue <= originalAlpha ? 2 : bestValue >= beta ? 1 : 0;
+            int flag;
+            if (bestValue <= originalAlpha)
+            {
+                flag = 2;
+            }
+            else if (bestValue >= beta)
+            {
+                flag = 1;
+            }
+            else
+            {
+                flag = 0;
+            }
+
             transpositionTable[boardKey] = (depth, bestValue, flag);
 
             return bestValue;
@@ -129,46 +203,93 @@ namespace chess.Engine
 
             if (maximizing)
             {
-                if (standPat >= beta) return beta;
-                if (standPat > alpha) alpha = standPat;
+                if (standPat >= beta)
+                {
+                    return beta;
+                }
+                if (standPat > alpha)
+                {
+                    alpha = standPat;
+                }
             }
             else
             {
-                if (standPat <= alpha) return alpha;
-                if (standPat < beta) beta = standPat;
+                if (standPat <= alpha)
+                {
+                    return alpha;
+                }
+                if (standPat < beta)
+                {
+                    beta = standPat;
+                }
             }
 
-            Player currentPlayer = maximizing ? aiPlayer : Opponent(aiPlayer);
-            var moves = GetAllValidMoves(board, currentPlayer);
+            Player currentPlayer;
+            if (maximizing)
+            {
+                currentPlayer = aiPlayer;
+            }
+            else
+            {
+                currentPlayer = Opponent(aiPlayer);
+            }
+
+            List<(string From, string To)> moves = GetAllValidMoves(board, currentPlayer);
             OrderMoves(board, moves, currentPlayer);
 
             foreach (var move in moves)
             {
                 int r = 8 - (move.To[1] - '0');
                 int c = move.To[0] - 'a';
-                if (board.GetPieceAt(r, c) == "") continue;
+                if (board.GetPieceAt(r, c) == "")
+                {
+                    continue;
+                }
 
                 int see = SEE(board, move, currentPlayer);
-                if (see < 0) continue;
+                if (see < 0)
+                {
+                    continue;
+                }
 
                 BoardUI temp = CloneBoard(board);
-                temp.TryMove(move.From, move.To);
+                temp.TryMove(move.From, move.To, board.currentPlayerOnline);
 
-                int score = Quiescence(temp, alpha, beta, !maximizing);
+                bool nextMaximizing = !maximizing;
+                int score = Quiescence(temp, alpha, beta, nextMaximizing);
 
                 if (maximizing)
                 {
-                    if (score >= beta) return beta;
-                    if (score > alpha) alpha = score;
+                    if (score >= beta)
+                    {
+                        return beta;
+                    }
+                    if (score > alpha)
+                    {
+                        alpha = score;
+                    }
                 }
                 else
                 {
-                    if (score <= alpha) return alpha;
-                    if (score < beta) beta = score;
+                    if (score <= alpha)
+                    {
+                        return alpha;
+                    }
+                    if (score < beta)
+                    {
+                        beta = score;
+                    }
                 }
             }
 
-            return maximizing ? alpha : beta;
+            if (maximizing)
+            {
+                return alpha;
+            }
+            else
+            {
+                return beta;
+            }
         }
 
         private int SEE(BoardUI board, (string From, string To) move, Player attacker)
@@ -181,15 +302,20 @@ namespace chess.Engine
             string targetPiece = board.GetPieceAt(tr, tc);
             string attackerPiece = board.GetPieceAt(fr, fc);
 
-            if (string.IsNullOrEmpty(attackerPiece)) return 0;
+            if (string.IsNullOrEmpty(attackerPiece))
+            {
+                return 0;
+            }
 
             if (string.IsNullOrEmpty(targetPiece))
+            {
                 return -GetHangingPenalty(board, move.To, attacker);
+            }
 
             int capturedValue = GetPieceValue(targetPiece);
 
             BoardUI temp = CloneBoard(board);
-            temp.TryMove(move.From, move.To);
+            temp.TryMove(move.From, move.To, board.currentPlayerOnline);
 
             int recaptureGain = SEESquare(temp, move.To, Opponent(attacker));
 
@@ -200,31 +326,44 @@ namespace chess.Engine
 
         private int SEESquare(BoardUI board, string square, Player attacker)
         {
-            var attackerMoves = GetAllValidMoves(board, attacker);
+            List<(string From, string To)> attackerMoves = GetAllValidMoves(board, attacker);
             (string From, string To)? cheapest = null;
             int cheapestVal = int.MaxValue;
 
             foreach (var mv in attackerMoves)
             {
-                if (mv.To != square) continue;
+                if (mv.To != square)
+                {
+                    continue;
+                }
                 int r = 8 - (mv.From[1] - '0');
                 int c = mv.From[0] - 'a';
                 string p = board.GetPieceAt(r, c);
                 int v = GetPieceValue(p);
-                if (v < cheapestVal) { cheapestVal = v; cheapest = mv; }
+                if (v < cheapestVal)
+                {
+                    cheapestVal = v;
+                    cheapest = mv;
+                }
             }
 
-            if (cheapest == null) return 0;
+            if (cheapest == null)
+            {
+                return 0;
+            }
 
             int tr = 8 - (square[1] - '0');
             int tc = square[0] - 'a';
             string target = board.GetPieceAt(tr, tc);
-            if (string.IsNullOrEmpty(target)) return 0;
+            if (string.IsNullOrEmpty(target))
+            {
+                return 0;
+            }
 
             int captured = GetPieceValue(target);
 
             BoardUI temp = CloneBoard(board);
-            temp.TryMove(cheapest.Value.From, cheapest.Value.To);
+            temp.TryMove(cheapest.Value.From, cheapest.Value.To, board.currentPlayerOnline);
 
             int recapture = SEESquare(temp, square, Opponent(attacker));
             return Math.Max(0, captured - recapture);
@@ -235,7 +374,10 @@ namespace chess.Engine
             int r = 8 - (square[1] - '0');
             int c = square[0] - 'a';
             string piece = board.GetPieceAt(r, c);
-            if (string.IsNullOrEmpty(piece)) return 0;
+            if (string.IsNullOrEmpty(piece))
+            {
+                return 0;
+            }
 
             Player opp = Opponent(owner);
             int attackGain = SEESquare(board, square, opp);
@@ -246,14 +388,23 @@ namespace chess.Engine
 
         private int GetPieceValue(string piece)
         {
-            if (string.IsNullOrEmpty(piece)) return 0;
-            return PieceValues.TryGetValue(piece, out int v) ? v : 0;
+            if (string.IsNullOrEmpty(piece))
+            {
+                return 0;
+            }
+            if (PieceValues.TryGetValue(piece, out int v))
+            {
+                return v;
+            }
+            else
+            {
+                return 0;
+            }
         }
 
         private int EvaluateBoard(BoardUI board)
         {
             int score = 0;
-
             return score;
         }
 
@@ -272,47 +423,88 @@ namespace chess.Engine
             if (!string.IsNullOrEmpty(target))
             {
                 int see = SEE(board, move, player);
-                score += see > 0 ? see + 10000 : see;
+                if (see > 0)
+                {
+                    score += see + 10000;
+                }
+                else
+                {
+                    score += see;
+                }
             }
 
-            if (move.To is "d4" or "d5" or "e4" or "e5")
+            if (move.To == "d4" || move.To == "d5" || move.To == "e4" || move.To == "e5")
+            {
                 score += 20;
+            }
 
             return score;
         }
 
-        private Player Opponent(Player p) => p == Player.White ? Player.Black : Player.White;
+        private Player Opponent(Player p)
+        {
+            if (p == Player.White)
+            {
+                return Player.Black;
+            }
+            else
+            {
+                return Player.White;
+            }
+        }
 
         private bool IsPlayerPiece(string piece, Player player)
-            => player == Player.White ? "♙♘♗♖♕♔".Contains(piece) : "♟♞♝♜♛♚".Contains(piece);
+        {
+            if (player == Player.White)
+            {
+                return "♙♘♗♖♕♔".Contains(piece);
+            }
+            else
+            {
+                return "♟♞♝♜♛♚".Contains(piece);
+            }
+        }
 
         private BoardUI CloneBoard(BoardUI original)
         {
-            BoardUI copy = new BoardUI(new Canvas(), original.GetGame(), -1);
+            BoardUI copy = new BoardUI(new Canvas(), original.GetGame(), -1, original.currentPlayerOnline);
             for (int r = 0; r < 8; r++)
+            {
                 for (int c = 0; c < 8; c++)
+                {
                     copy.SetPieceAt(r, c, original.GetPieceAt(r, c));
+                }
+            }
             return copy;
         }
 
         private List<(string From, string To)> GetAllValidMoves(BoardUI board, Player player)
         {
-            List<(string From, string To)> moves = new();
+            List<(string From, string To)> moves = new List<(string From, string To)>();
             for (int r1 = 0; r1 < 8; r1++)
+            {
                 for (int c1 = 0; c1 < 8; c1++)
                 {
                     string piece = board.GetPieceAt(r1, c1);
-                    if (string.IsNullOrEmpty(piece) || !IsPlayerPiece(piece, player)) continue;
+                    if (string.IsNullOrEmpty(piece) || !IsPlayerPiece(piece, player))
+                    {
+                        continue;
+                    }
 
                     string from = $"{(char)('a' + c1)}{8 - r1}";
                     for (int r2 = 0; r2 < 8; r2++)
+                    {
                         for (int c2 = 0; c2 < 8; c2++)
                         {
                             string to = $"{(char)('a' + c2)}{8 - r2}";
                             if (board.IsMoveValid(from, to, player))
+                            {
                                 moves.Add((from, to));
+                            }
                         }
+                    }
                 }
+            }
             return moves;
         }
 
@@ -320,12 +512,22 @@ namespace chess.Engine
         {
             char[] arr = new char[64];
             for (int r = 0; r < 8; r++)
+            {
                 for (int c = 0; c < 8; c++)
                 {
                     string piece = board.GetPieceAt(r, c);
-                    arr[r * 8 + c] = string.IsNullOrEmpty(piece) ? '.' : piece[0];
+                    if (string.IsNullOrEmpty(piece))
+                    {
+                        arr[r * 8 + c] = '.';
+                    }
+                    else
+                    {
+                        arr[r * 8 + c] = piece[0];
+                    }
                 }
+            }
             return new string(arr);
         }
     }
+
 }

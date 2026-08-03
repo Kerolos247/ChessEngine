@@ -1,78 +1,127 @@
-﻿using System;
+﻿using chess.Core;
+using chess.Engine;
+using chess.Enum;
+using chess.Infrastructure.StockfishEngine;
+using chess.Models;
+using chess.Services;
+using chess.UI.Controls;
+using chess.UI.Effects;
+using ChessDotNet;
+using Microsoft.AspNetCore.SignalR.Client;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Shapes;
-using System.Windows.Media.Imaging;
-using System.Windows.Threading;
-using chess.Services;
-using chess.Enum;
-using ChessDotNet;
-using chess.UI.Controls;
-using chess.Core;
-using chess.Infrastructure.StockfishEngine;
-using chess.Engine;
-using chess.UI.Effects;
-using chess.Models;
-using System.Windows.Media.Animation;
-using System.Diagnostics;
 using System.Windows.Input;
-using System.Runtime.CompilerServices;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace chess
 {
     public partial class MainPage : Page
     {
-        
+        #region Game Core & Rules
+        // Core game rules and move history list
         private readonly ChessRules game;
+        List<move> movesList = new List<move>();
+        #endregion
+
+        #region UI & Visual Controls
+        // UI components, board visuals, crosshair, evaluation bar, and interaction state
         private readonly BoardUI boardUI;
-        private DispatcherTimer Game_Loop;
         private readonly Crosshair crosshairControl;
+        private readonly BoardOverlay boardOverlay;
+        private readonly EvaluationBar evaluationBar;
+        private bool _isDraggingChessPiece = false;
+        #endregion
+
+        #region AI & Stockfish Engines
+        // AI engines, analysis instances, and difficulty settings
         private readonly ChessAiEngine Ai;
         private readonly StockfishEngine Analsisstockfish;
         private readonly StockfishEngine Playingstockfish;
         private readonly StockfishEngine Calculate;
         private readonly AIService AIService;
+        private AILevel Ailevel;
+        #endregion
+
+        #region Timers & Time Management
+        // Timers for the game loop, match clock, and time management
+        private DispatcherTimer Game_Loop;
         private DispatcherTimer gameClock;
         private readonly TimeManagement timeMangment;
-        private readonly BoardOverlay boardOverlay;
-        private AILevel Ailevel;
-        List<move> movesList = new List<move>();
+        #endregion
 
-       
-        private bool _isDraggingChessPiece = false;
+        #region Online & Networking
+        // Online state, SignalR connection, room details, and player color
+        private readonly bool IsOnlineGame = false;
+        private readonly HubConnection? _hubConnection;
+        private readonly string? _roomCode;
+        private readonly string _myColor = "";
+        // Flag to check if the current move is coming from the network to prevent infinite loops
+        private bool _isReceivingNetworkMove = false;
+        #endregion
 
-        public MainPage(int Minutes, int boardNumber, AILevel Ailevel = AILevel.None)
+        public MainPage(int Minutes,int boardNumber,bool isOnlineGame,AILevel Ailevel = AILevel.None,HubConnection? hubConnection = null,
+            string? roomCode = null,
+            string myColor = "")
         {
+            #region Components & Dependencies Initialization
             InitializeComponent();
 
+            // Assigning parameters to internal fields
             this.Ailevel = Ailevel;
-            boardOverlay = new BoardOverlay();
-            timeMangment = new TimeManagement(Minutes);
-            game = new ChessRules();
+            this.IsOnlineGame = isOnlineGame;
 
-            boardUI = new BoardUI(ChessCanvas, game, boardNumber);
+            // Online Injection
+            this._hubConnection = hubConnection;
+            this._roomCode = roomCode;
+            this._myColor = myColor;
 
+            // Instantiate UI elements and core game mechanics
+            boardOverlay = new();
+            evaluationBar = new();
+            timeMangment = new(Minutes);
+            game = new();
 
+            boardUI = new(ChessCanvas, game, boardNumber, _myColor);
 
-            crosshairControl = new Crosshair(ChessCanvas);
+            crosshairControl = new(ChessCanvas);
+            #endregion
 
-            string stockfishPath = @"D:\Downloads\stockfish-windows-x86-64-avx2\stockfish\stockfish-windows-x86-64-avx2.exe";
+            #region Stockfish & AI Engines Setup
+            // Path to Stockfish executable
+            string stockfishPath = @"C:\Users\kero\Downloads\stockfish-windows-x86-64-avx2\stockfish\stockfish-windows-x86-64-avx2.exe";
 
-            Playingstockfish = new StockfishEngine(stockfishPath);
-            Analsisstockfish = new StockfishEngine(stockfishPath);
-            Calculate=new StockfishEngine(stockfishPath);
+            // Initialize Stockfish instances and AI services
+            Playingstockfish = new(stockfishPath);
+            Analsisstockfish = new(stockfishPath);
+            Calculate = new(stockfishPath);
 
-            Ai = new ChessAiEngine(boardUI, Player.Black);
+            Ai = new(boardUI, Player.Black);
 
-            AIService = new AIService(Ai, Playingstockfish);
+            AIService = new(Ai, Playingstockfish);
+            #endregion
 
+            #region Event Subscriptions & Listeners
+            // Subscribe to UI and board events
             boardUI.MoveResult += BoardUI_MoveResult;
             boardUI.Calculate += Calaculate_Eval;
 
             boardUI.IsEatMove += BoardUI_IsEatMove;
 
+            // Register Online Listeners if it's an online game
+            if (this.IsOnlineGame && _hubConnection != null)
+            {
+                SetupOnlineListeners();
+            }
+
+            // Window Lifecycle Events (Loaded / Unloaded)
             this.Loaded += (s, e) =>
             {
                 var window = Window.GetWindow(this);
@@ -98,11 +147,73 @@ namespace chess
                     Debug.WriteLine($"Error during cleanup: {ex.Message}");
                 }
             };
+            #endregion
 
+            #region Timers & Game Startup
+            // Initialize and start game loops and clocks
             SetupGameLoop();
             SetupGameClock();
             InitializeTimersUI();
+            #endregion
         }
+
+        #region Online SignalR Methods
+
+        private void SetupOnlineListeners()
+        {
+            if (_hubConnection == null) return;
+
+           
+            _hubConnection.On<ChessMoveDto>("ReceiveMove", (move) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    if (move == null) return;
+
+                   
+                    _isReceivingNetworkMove = true;
+
+                    try
+                    {
+                       
+                        boardUI.TryMove(move.From, move.To,"");
+                    }
+                    finally
+                    {
+                       
+                        _isReceivingNetworkMove = false;
+                    }
+                });
+            });
+
+          
+            _hubConnection.On("PlayerDisconnected", () =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    MessageBox.Show("Opponent disconnected!", "Game Over", MessageBoxButton.OK, MessageBoxImage.Warning);
+                });
+            });
+        }
+
+        public async void SendMoveToOpponent(string from, string to, string? promotion = null)
+        {
+            if (IsOnlineGame && _hubConnection != null && !string.IsNullOrEmpty(_roomCode))
+            {
+                try
+                {
+                    var moveDto = new ChessMoveDto(_roomCode, from, to, promotion);
+                    await _hubConnection.InvokeAsync("SendMove", moveDto);
+                    Debug.WriteLine($"[SIGNALR SENT] Room: {_roomCode} | From: {from} -> To: {to}");
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[SIGNALR ERROR] Failed to send move: {ex.Message}");
+                }
+            }
+        }
+
+        #endregion
 
         private void BoardUI_IsEatMove(string obj)
         {
@@ -144,25 +255,33 @@ namespace chess
             SetFormattingWhite(timeMangment.GetWhiteTime());
         }
 
-        private void BoardUI_MoveResult(bool obj)
+        private void BoardUI_MoveResult(bool isMoveSuccessful)
         {
-            //Task<string> GetMoveTacticsAsync(string fenBefore, string move, string fenAfter)
-           
-            if (obj)
+            if (isMoveSuccessful)
             {
                 string fen = boardUI.BoardToFEN();
                 UpdateEvalBar(fen);
+
+                
+                if (IsOnlineGame && !_isReceivingNetworkMove)
+                {
+                    string from = boardUI.LastMoveFrom;
+                    string to = boardUI.LastMoveTo;
+
+                    if (!string.IsNullOrEmpty(from) && !string.IsNullOrEmpty(to))
+                    {
+                      
+                        SendMoveToOpponent(from, to, null);
+                    }
+                }
             }
         }
+
         private async void Calaculate_Eval(string fenBefor, string fenAfter, string move)
         {
             try
             {
-               
-                string report = await Calculate.GetMoveTacticsAsync(fenBefor, move, fenAfter); 
-                string mood = DetermineMood(report);
-
-              
+                string report = await Calculate.GetMoveTacticsAsync(fenBefor, move, fenAfter);
             }
             catch (Exception ex)
             {
@@ -170,20 +289,10 @@ namespace chess
             }
         }
 
-        
-        private string DetermineMood(string report)
-        {
-            string r = report.ToLower();
-            if (r.Contains("blunder")) return "bad";
-            if (r.Contains("inaccuracy")) return "Inaccuracy";
-            if (r.Contains("mistak")) return "mistak";
-            return "good";
-        }
-
         private async void UpdateEvalBar(string fen)
         {
-            StockfishAnalysis analysis = await Analsisstockfish.AnalyzePositionAsync(fen);
-            UpdateEvalBarFromStockfish(analysis);
+            StockfishAnalysis analysis = await Analsisstockfish.AnalyzePositionAsync(fen, moveTimeMs: 300);
+            SetEvalBar(evaluationBar.UpdateEvalBarFromStockfish(analysis));
         }
 
         private async void Game_Loop_Tick(object? sender, EventArgs e)
@@ -208,17 +317,26 @@ namespace chess
 
         private async void AiPlay(AILevel Ailevel)
         {
-            if (Ailevel == AILevel.None) return;
+            if (Ailevel == AILevel.None)
+                return;
+
             Player CurrentPlayer = game.CurrentPlayer();
 
             if (CurrentPlayer == Player.Black)
             {
                 string fen = boardUI.BoardToFEN();
                 string bestmove = await AIService.GetMoveAsync(fen, Ailevel);
+
+                if (string.IsNullOrEmpty(bestmove) || bestmove.Length < 4 || bestmove.Contains("none"))
+                {
+                    return;
+                }
+
                 string from = bestmove.Substring(0, 2);
                 string to = bestmove.Substring(2, 2);
+
                 string fenafter = boardUI.BoardToFEN();
-                boardUI.TryMove(from, to);
+                boardUI.TryMove(from, to,"");
 
                 move newMove = new move { From = from, To = to };
                 movesList.Add(newMove);
@@ -257,15 +375,13 @@ namespace chess
                 return;
             }
 
-          
             if (e.ChangedButton == MouseButton.Left && e.MouseDevice.LeftButton == MouseButtonState.Pressed)
             {
                 _isDraggingChessPiece = true;
             }
 
             boardUI.Tile_Click(sender, e);
-
-           
+            
 
             if (e.MouseDevice.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
             {
@@ -325,7 +441,6 @@ namespace chess
 
         private void Overlay_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-
             if (e.RightButton == System.Windows.Input.MouseButtonState.Pressed)
             {
                 Point pos = e.GetPosition(OverlayCanvas);
@@ -350,17 +465,15 @@ namespace chess
 
         private void Overlay_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-           
             if (e.ChangedButton == MouseButton.Left && _isDraggingChessPiece)
             {
                 _isDraggingChessPiece = false;
 
-              
+
                 boardUI.Tile_Click(sender, e);
                 return;
             }
 
-          
             DrawArrowHead();
             boardOverlay.Restart();
         }
@@ -374,49 +487,36 @@ namespace chess
             }
         }
 
-        private void UpdateEvalBarFromStockfish(StockfishAnalysis analysis)
-        {
-            double percent;
-            if (analysis.mate != 0)
-                percent = analysis.mate > 0 ? 1.0 : 0.0;
-            else
-                percent = NormalizeEval(analysis.eval);
-
-            SetEvalBar(percent);
-        }
-
-        private double NormalizeEval(double eval)
-        {
-            double clampedEval = Math.Max(-10.0, Math.Min(10.0, eval));
-            return 1.0 / (1.0 + Math.Exp(-clampedEval / 4.0));
-        }
-
         private void SetEvalBar(double whitePercent)
         {
-            double totalHeight = EvalBarBackground.ActualHeight;
-            if (totalHeight <= 0) totalHeight = 512;
-            double targetHeight = totalHeight * whitePercent;
-            targetHeight = Math.Max(0, Math.Min(totalHeight, targetHeight));
-
-            DoubleAnimation heightAnimation = new DoubleAnimation
+            Dispatcher.Invoke(() =>
             {
-                To = targetHeight,
-                Duration = TimeSpan.FromMilliseconds(600),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            WhiteEvalPart.BeginAnimation(Border.HeightProperty, heightAnimation);
-        }
+                double totalHeight = EvalBarBackground.ActualHeight;
+                if (totalHeight <= 0) totalHeight = 512;
 
-        private bool IsWhitePiece(string piece)
-        {
-            return piece == "♙" || piece == "♖" || piece == "♘" ||
-                   piece == "♗" || piece == "♕" || piece == "♔";
-        }
+                double targetHeight = totalHeight * whitePercent;
+                targetHeight = Math.Max(0, Math.Min(totalHeight, targetHeight));
 
+                double currentHeight = WhiteEvalPart.ActualHeight;
+
+                WhiteEvalPart.BeginAnimation(Border.HeightProperty, null);
+                WhiteEvalPart.Height = currentHeight;
+
+                DoubleAnimation heightAnimation = new DoubleAnimation
+                {
+                    From = currentHeight,
+                    To = targetHeight,
+                    Duration = TimeSpan.FromMilliseconds(600),
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                };
+
+                WhiteEvalPart.BeginAnimation(Border.HeightProperty, heightAnimation);
+            });
+        }
 
         private void AddCapturedPiece(string piece)
         {
-            bool isWhite = IsWhitePiece(piece);
+            bool isWhite = ChessUtils.IsWhitePiece(piece);
             TextBlock txt = new TextBlock
             {
                 Text = piece,
@@ -433,4 +533,7 @@ namespace chess
                 BlackCapturedPanel.Children.Add(txt);
         }
     }
+
+   
+
 }

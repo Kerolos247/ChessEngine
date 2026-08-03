@@ -18,10 +18,19 @@ namespace chess.UI.Controls
         public event Action<string,string,string> Calculate;
         public event Action<string> IsEatMove;
 
+        public string currentPlayerOnline="";
         private readonly Canvas _chessCanvas;
         private const int TileSize = 60;
         private readonly Rectangle[,] _tiles; 
         private readonly TextBlock[,] _pieces;
+
+
+        //var lastFrom = boardUI.LastMoveFrom; // إذا كان متوفر بـ BoardUI
+        //var lastTo = boardUI.LastMoveTo;
+
+
+        public  string LastMoveFrom { get; set; }
+        public  string LastMoveTo { get; set; }
 
         private readonly BoardThemeRenderer _themeRenderer;
         private readonly PieceDisplayManager _pieceManager;
@@ -30,13 +39,14 @@ namespace chess.UI.Controls
 
         public Player currentPlayer { get; set; }
 
-        public BoardUI(Canvas canvas, ChessRules rules, int boardNumber)
+        public BoardUI(Canvas canvas, ChessRules rules, int boardNumber, string currentPlayerOnline2)
         {
             _chessCanvas = canvas;
             _tiles = new Rectangle[8, 8];
             _pieces = new TextBlock[8, 8];
             _rules = rules;
             currentPlayer = Player.White;
+            this.currentPlayerOnline = currentPlayerOnline2;
 
             _themeRenderer = new BoardThemeRenderer(_chessCanvas);
             _pieceManager = new PieceDisplayManager(_pieces, _chessCanvas);
@@ -71,7 +81,7 @@ namespace chess.UI.Controls
 
                 string fullMove = _selectionVisualizer.SelectedSquare + square;
 
-                bool move = TryMove(_selectionVisualizer.SelectedSquare, square);
+                bool move = TryMove(_selectionVisualizer.SelectedSquare, square,currentPlayerOnline);
                 string AfterFen = BoardToFEN();
 
                 if (move)
@@ -84,13 +94,40 @@ namespace chess.UI.Controls
             }
         }
 
-        public bool TryMove(string from, string to)
+        public bool TryMove(string from, string to,string currentPlayerOnline)
         {
+
+            if (currentPlayerOnline != "")
+            {
+
+              
+                var (row, col) = ChessCoordinates.FromSquare(from);
+                string pieceToMove = _pieceManager.GetPieceAt(row, col);
+
+
+                if (string.IsNullOrEmpty(pieceToMove))
+                {
+                    return false;
+                }
+
+                bool isPieceWhite = ChessUtils.IsWhitePiece(pieceToMove);
+                bool isPlayerWhite = currentPlayerOnline.Equals("white", StringComparison.OrdinalIgnoreCase);
+
+
+                if (isPieceWhite != isPlayerWhite)
+                {
+                    return false;
+                }
+
+            }
+
+
             if (!_rules.IsMoveValid(from, to, currentPlayer))
             {
                 return false;
             }
 
+            
             var (toRow, toCol) = ChessCoordinates.FromSquare(to);
             string targetPiece = _pieceManager.GetPieceAt(toRow, toCol);
 
@@ -99,10 +136,16 @@ namespace chess.UI.Controls
                 IsEatMove?.Invoke(targetPiece);
             }
 
+           
             _rules.MakeMove(from, to, currentPlayer);
             MovePieceUI(from, to);
 
+            LastMoveFrom = from;
+            LastMoveTo = to;
+
+            
             currentPlayer = (currentPlayer == Player.White) ? Player.Black : Player.White;
+
             return true;
         }
 

@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
 using chess.Models;
+
 namespace chess.Infrastructure.StockfishEngine
 {
     public class StockfishEngine : IDisposable
@@ -16,7 +19,7 @@ namespace chess.Infrastructure.StockfishEngine
             engine.StartInfo.RedirectStandardInput = true;
             engine.StartInfo.RedirectStandardOutput = true;
             engine.StartInfo.CreateNoWindow = true;
-            engine.Start(); 
+            engine.Start();
 
             SendCommand("uci");
             WaitFor("uciok");
@@ -26,21 +29,40 @@ namespace chess.Infrastructure.StockfishEngine
             SendCommand("isready");
             WaitFor("readyok");
         }
-       
 
         private void SendCommand(string command)
         {
-            if (engine.HasExited) return;
-            engine.StandardInput.WriteLine(command);
-            engine.StandardInput.Flush();
+            if (engine == null || engine.HasExited) return;
+
+            try
+            {
+                engine.StandardInput.WriteLine(command);
+                engine.StandardInput.Flush();
+            }
+            catch
+            {
+
+            }
         }
 
         private void WaitFor(string text)
         {
+            if (engine == null || engine.HasExited) return;
+
             string line;
-            while ((line = engine.StandardOutput.ReadLine()) != null)
+            try
             {
-                if (line.Contains(text)) break;
+                while (!engine.HasExited && (line = engine.StandardOutput.ReadLine()) != null)
+                {
+                    if (line.Contains(text))
+                    {
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+
             }
         }
 
@@ -48,75 +70,69 @@ namespace chess.Infrastructure.StockfishEngine
         {
             return Task.Run(() =>
             {
-                SendCommand("isready");
-                WaitFor("readyok");
-
-                SendCommand($"position fen {fen}");
-
-                if (movetimeMs > 0)
-                    SendCommand($"go movetime {movetimeMs}");
-                else
-                    SendCommand($"go depth {depth}");
-
-                string line;
-                while ((line = engine.StandardOutput.ReadLine()) != null)
+                lock (engineLock)
                 {
-                   
-                    if (string.IsNullOrWhiteSpace(line)) continue;
-
-                    if (line.StartsWith("bestmove"))
+                    if (engine == null || engine.HasExited)
                     {
-                        var parts = line.Split(' ');
-                        if (parts.Length >= 2)
-                        {
-                            return parts[1]; 
-                        }
-                        break;
+                        return string.Empty;
                     }
-                }
 
-                return "";
+                    SendCommand("isready");
+                    WaitFor("readyok");
+
+                    SendCommand($"position fen {fen}");
+
+                    if (movetimeMs > 0)
+                    {
+                        SendCommand($"go movetime {movetimeMs}");
+                    }
+                    else
+                    {
+                        SendCommand($"go depth {depth}");
+                    }
+
+                    string line;
+                    try
+                    {
+                        while (!engine.HasExited && (line = engine.StandardOutput.ReadLine()) != null)
+                        {
+                            if (string.IsNullOrWhiteSpace(line)) continue;
+
+                            if (line.StartsWith("bestmove"))
+                            {
+                                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+                                if (parts.Length >= 2 && parts[1] != "(none)")
+                                {
+                                    return parts[1].Trim();
+                                }
+
+                                break;
+                            }
+                        }
+                    }
+                    catch
+                    {
+
+                    }
+
+                    return string.Empty;
+                }
             });
         }
 
-        public void Dispose()
-        {
-            if (engine != null && !engine.HasExited)
-            {
-                try
-                {
-                 
-                    SendCommand("quit");
-
-                  
-                    if (!engine.WaitForExit(1000))
-                    {
-                       
-                        engine.Kill();
-                    }
-                }
-                catch
-                {
-                   
-                    engine.Kill();
-                }
-                finally
-                {
-                   
-                    engine.Dispose();
-                }
-            }
-
-            
-            GC.SuppressFinalize(this);
-        }
         public Task<StockfishAnalysis> AnalyzePositionAsync(string fen, int moveTimeMs = 2000)
         {
             return Task.Run(() =>
             {
                 lock (engineLock)
                 {
-                    double finalEval = 0; 
+                    if (engine == null || engine.HasExited)
+                    {
+                        return new StockfishAnalysis { eval = 0, mate = 0 };
+                    }
+
+                    double finalEval = 0;
                     int mate = 0;
                     bool isMate = false;
 
@@ -124,135 +140,203 @@ namespace chess.Infrastructure.StockfishEngine
                     SendCommand($"go movetime {moveTimeMs}");
 
                     string line;
-                    while ((line = engine.StandardOutput.ReadLine()) != null)
+                    try
                     {
-                        if (line.StartsWith("bestmove")) break;
-
-                        if (line.StartsWith("info") && line.Contains("score"))
+                        while (!engine.HasExited && (line = engine.StandardOutput.ReadLine()) != null)
                         {
-                           
-                            if (line.Contains("score mate"))
+                            if (line.StartsWith("bestmove")) break;
+
+                            if (line.StartsWith("info") && line.Contains("score"))
                             {
-                                isMate = true;
-                                var parts = line.Split(' ');
-                                int mateIdx = Array.IndexOf(parts, "mate");
-                                if (mateIdx != -1 && int.TryParse(parts[mateIdx + 1], out int m))
+                                var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+                                if (line.Contains("score mate"))
                                 {
-                                    mate = m;
+                                    int mateIdx = Array.IndexOf(parts, "mate");
+                                    if (mateIdx != -1 && mateIdx + 1 < parts.Length && int.TryParse(parts[mateIdx + 1], out int m))
+                                    {
+                                        isMate = true;
+                                        mate = m;
+                                        finalEval = 0;
+                                    }
                                 }
-                            }
-                           
-                            else if (line.Contains("score cp"))
-                            {
-                                isMate = false;
-                                var parts = line.Split(' ');
-                                int cpIdx = Array.IndexOf(parts, "cp");
-                                if (cpIdx != -1 && int.TryParse(parts[cpIdx + 1], out int cp))
+                                else if (line.Contains("score cp"))
                                 {
-                                   
-                                    finalEval = cp / 100.0;
+                                    int cpIdx = Array.IndexOf(parts, "cp");
+                                    if (cpIdx != -1 && cpIdx + 1 < parts.Length && int.TryParse(parts[cpIdx + 1], out int cp))
+                                    {
+                                        isMate = false;
+                                        mate = 0;
+                                        finalEval = cp / 100.0;
+                                    }
                                 }
                             }
                         }
                     }
-
-                    
-                    if (fen.Split(' ')[1] == "b")
+                    catch (Exception ex)
                     {
-                        finalEval *= -1;
-                        if (isMate) mate *= -1;
+                        System.Diagnostics.Debug.WriteLine($"Stockfish parsing error: {ex.Message}");
+                    }
+
+                    var fenParts = fen.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (fenParts.Length > 1 && fenParts[1].ToLower() == "b")
+                    {
+                        if (isMate)
+                        {
+                            mate = -mate;
+                        }
+                        else
+                        {
+                            finalEval = -finalEval;
+                        }
                     }
 
                     return new StockfishAnalysis
                     {
                         eval = finalEval,
-                        mate = mate,
+                        mate = mate
                     };
                 }
             });
         }
+
         public async Task<string> GetMoveTacticsAsync(string fenBefore, string move, string fenAfter)
         {
            
+            string suggestedBestMove = await GetBestMoveAsync(fenBefore, 20);
+
             var analysisBefore = await AnalyzePositionAsync(fenBefore, 1000);
             var analysisAfter = await AnalyzePositionAsync(fenAfter, 1000);
 
-          
-            string suggestedBestMove = await GetBestMoveAsync(fenBefore, 20);
+            bool isWhite = true;
+            try
+            {
+                var fenParts = fenBefore.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (fenParts.Length > 1)
+                {
+                    isWhite = fenParts[1] == "w";
+                }
+            }
+            catch
+            {
 
-            bool isWhite = fenBefore.Split(' ')[1] == "w";
+            }
 
-           
             string classification = GetMoveClassification(analysisBefore, analysisAfter, isWhite, move, suggestedBestMove);
 
-          
             double diff = Math.Abs(analysisAfter.eval - analysisBefore.eval);
             string tacticHint = "";
 
-            if (move.Contains("+") || move.EndsWith("#")) tacticHint += "Check/Mate! ";
+            if (!string.IsNullOrEmpty(move) && (move.Contains("+") || move.EndsWith("#"))) tacticHint += "Check/Mate! ";
             if (analysisAfter.mate != 0) tacticHint += $"Mate in {Math.Abs(analysisAfter.mate)} detected. ";
 
-          
-            return $"FEN After: {fenAfter}, " +
-                   $"FEN Before: {fenBefore}, " +
-                   $"Move Played: {move}, " +
-                   $"Classification: {classification}, " +
-                   $"Engine Suggested: {suggestedBestMove}, " +
-                   $"Eval Change: {diff:F2}, " +
-                   $"Current Eval: {(analysisAfter.mate != 0 ? $"M{analysisAfter.mate}" : analysisAfter.eval.ToString("F2"))}, " +
-                   $"Tactics: {tacticHint}";
+            return classification;
         }
 
         public string GetMoveClassification(StockfishAnalysis before, StockfishAnalysis after, bool isWhite, string movePlayed, string bestMove)
         {
-           
-            if (movePlayed.Trim().ToLower() == bestMove.Trim().ToLower())
+            if (string.IsNullOrEmpty(movePlayed))
+            {
+                return "Inaccuracy";
+            }
+
+         
+            if (movePlayed.EndsWith("#"))
             {
                 return "Best Move";
             }
 
-         
-            if (before.mate != 0 || after.mate != 0)
+            
+            if (!string.IsNullOrEmpty(bestMove) && movePlayed.Trim().Equals(bestMove.Trim(), StringComparison.OrdinalIgnoreCase))
             {
-               
-                if (isWhite && before.mate > 0 && after.mate <= 0) return "Blunder";
-
-               
-                if (!isWhite && before.mate < 0 && after.mate >= 0) return "Blunder";
-
-              
-                if (isWhite && before.mate <= 0 && after.mate < 0) return "Blunder";
-                if (!isWhite && before.mate >= 0 && after.mate > 0) return "Blunder";
-
-              
-                if (isWhite && before.mate > 0 && after.mate > 0 && after.mate <= before.mate) return "Excellent";
-                if (!isWhite && before.mate < 0 && after.mate < 0 && Math.Abs(after.mate) <= Math.Abs(before.mate)) return "Excellent";
+                return "Best Move";
             }
 
-            
-            double loss = isWhite ? (before.eval - after.eval) : (after.eval - before.eval);
+            if (before.mate != 0 || after.mate != 0)
+            {
+                if (isWhite)
+                {
+                   
+                    if (after.mate > 0 && (before.mate <= 0 || after.mate <= before.mate)) return "Best Move";
 
-         
-            loss = Math.Max(0, loss);
+                  
+                    if (after.mate < 0 && before.mate >= 0) return "Blunder";
 
-         
-            if (loss <= 0.10) return "Excellent";   
-            if (loss <= 0.25) return "Good";        
-            if (loss <= 0.50) return "Inaccuracy";  
-            if (loss <= 1.00) return "Mistake";   
+                   
+                    if (before.mate > 0 && after.mate <= 0) return "Blunder";
 
-            return "Blunder";                     
+                   
+                    if (before.mate > 0 && after.mate > 0 && after.mate > before.mate) return "Inaccuracy";
+
+                
+                    if (before.mate < 0 && after.mate < 0) return "Inaccuracy";
+                }
+                else 
+                {
+                  
+                    if (after.mate < 0 && (before.mate >= 0 || Math.Abs(after.mate) <= Math.Abs(before.mate))) return "Best Move";
+
+                   
+                    if (after.mate > 0 && before.mate <= 0) return "Blunder";
+
+                   
+                    if (before.mate < 0 && after.mate >= 0) return "Blunder";
+
+                   
+                    if (before.mate < 0 && after.mate < 0 && Math.Abs(after.mate) > Math.Abs(before.mate)) return "Inaccuracy";
+
+                    
+                    if (before.mate > 0 && after.mate > 0) return "Inaccuracy";
+                }
+            }
+
+          
+            double evalBeforeForPlayer = isWhite ? before.eval : -before.eval;
+            double evalAfterForPlayer = isWhite ? after.eval : -after.eval;
+
+            double loss = evalBeforeForPlayer - evalAfterForPlayer;
+            loss = Math.Max(0, loss); 
+
+           
+            if (evalAfterForPlayer >= 3.0)
+            {
+                if (loss <= 1.00) return "Best Move";
+                if (loss <= 2.50) return "Excellent";
+                return "Good";
+            }
+
+           
+            if (loss <= 0.15) return "Excellent";
+            if (loss <= 0.40) return "Good";
+            if (loss <= 0.90) return "Inaccuracy";
+            if (loss <= 1.75) return "Mistake";
+
+            return "Blunder";
         }
+        public void Dispose()
+        {
+            if (engine != null && !engine.HasExited)
+            {
+                try
+                {
+                    SendCommand("quit");
 
+                    if (!engine.WaitForExit(1000))
+                    {
+                        engine.Kill();
+                    }
+                }
+                catch
+                {
+                    try { engine.Kill(); } catch { }
+                }
+                finally
+                {
+                    engine.Dispose();
+                }
+            }
 
-
-
-
-
-
-
-
-
-
+            GC.SuppressFinalize(this);
+        }
     }
 }

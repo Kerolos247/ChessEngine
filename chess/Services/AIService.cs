@@ -19,7 +19,7 @@ namespace chess.Services
         private const int BeginnerLimit = 4;
         private const int IntermediateLimit = 6;
 
-        public AIService(ChessAiEngine chessAI, StockfishEngine stockfish)
+        public AIService(ChessAiEngine chessAI,StockfishEngine stockfish)
         {
             this.chessAI = chessAI;
             this.stockfish = stockfish;

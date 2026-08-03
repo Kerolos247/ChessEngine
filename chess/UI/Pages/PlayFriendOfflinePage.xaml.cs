@@ -14,11 +14,13 @@ namespace chess
         
         private int selectedTime = 10;
         bool IsAi = false;
+        bool IsOnlineGmae = false;
 
-        public PlayFriendOfflinePage(bool IsAi)
+        public PlayFriendOfflinePage(bool IsAi, bool IsOnlineGame)
         {
             InitializeComponent();
             this.IsAi = IsAi;
+            this.IsOnlineGmae = IsOnlineGame;
         }
 
       
@@ -76,7 +78,7 @@ namespace chess
         private void NextBtn_Click(object sender, RoutedEventArgs e)
         {
             
-            this.NavigationService.Navigate(new SelectBoardPage(selectedTime,IsAi));
+            this.NavigationService.Navigate(new SelectBoardPage(selectedTime,IsAi,IsOnlineGmae));
         }
     }
 }
