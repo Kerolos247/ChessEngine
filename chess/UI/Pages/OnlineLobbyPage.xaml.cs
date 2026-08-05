@@ -24,7 +24,7 @@ namespace chess.UI.Pages
 
         private void CreateRoom_Click(object sender, RoutedEventArgs e)
         {
-            this.NavigationService.Navigate(new PlayFriendOfflinePage(false,true));
+            this.NavigationService.Navigate(new PlayFriendOfflinePage(false,true,false,false));
         }
 
         private void JoinRoom_Click(object sender, RoutedEventArgs e)

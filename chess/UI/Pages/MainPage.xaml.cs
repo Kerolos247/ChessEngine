@@ -30,7 +30,6 @@ namespace chess
         private readonly ChessRules game;
         List<move> movesList = new List<move>();
         #endregion
-
         #region UI & Visual Controls
         // UI components, board visuals, crosshair, evaluation bar, and interaction state
         private readonly BoardUI boardUI;
@@ -38,8 +37,9 @@ namespace chess
         private readonly BoardOverlay boardOverlay;
         private readonly EvaluationBar evaluationBar;
         private bool _isDraggingChessPiece = false;
+        private bool isCheckAnimationActive = false;
+        private bool isCheckMateAnimationActive = false;
         #endregion
-
         #region AI & Stockfish Engines
         // AI engines, analysis instances, and difficulty settings
         private readonly ChessAiEngine Ai;
@@ -47,16 +47,15 @@ namespace chess
         private readonly StockfishEngine Playingstockfish;
         private readonly StockfishEngine Calculate;
         private readonly AIService AIService;
+        bool IsCoach = false;
         private AILevel Ailevel;
         #endregion
-
         #region Timers & Time Management
         // Timers for the game loop, match clock, and time management
         private DispatcherTimer Game_Loop;
         private DispatcherTimer gameClock;
         private readonly TimeManagement timeMangment;
         #endregion
-
         #region Online & Networking
         // Online state, SignalR connection, room details, and player color
         private readonly bool IsOnlineGame = false;
@@ -67,9 +66,11 @@ namespace chess
         private bool _isReceivingNetworkMove = false;
         #endregion
 
+        bool Isfreind = false;
+
         public MainPage(int Minutes,int boardNumber,bool isOnlineGame,AILevel Ailevel = AILevel.None,HubConnection? hubConnection = null,
             string? roomCode = null,
-            string myColor = "")
+            string myColor = "",bool isCoach = false,bool isFreind = false)
         {
             #region Components & Dependencies Initialization
             InitializeComponent();
@@ -78,22 +79,44 @@ namespace chess
             this.Ailevel = Ailevel;
             this.IsOnlineGame = isOnlineGame;
 
+            this.Isfreind = isFreind;
             // Online Injection
             this._hubConnection = hubConnection;
             this._roomCode = roomCode;
             this._myColor = myColor;
 
+
             // Instantiate UI elements and core game mechanics
             boardOverlay = new();
             evaluationBar = new();
             timeMangment = new(Minutes);
-            game = new();
 
-            boardUI = new(ChessCanvas, game, boardNumber, _myColor);
+
+            boardUI = new(ChessCanvas,boardNumber, _myColor);
+
+            game = new(boardUI);
+
+            boardUI.SetGame(game);
+
 
             crosshairControl = new(ChessCanvas);
-            #endregion
 
+
+
+
+          
+            if (IsOnlineGame || this.Isfreind)
+            {
+                EvalBarGrid.Visibility = Visibility.Collapsed;
+            }
+           
+            if (!IsOnlineGame)
+            {
+                LiveMatchBadge.Visibility = Visibility.Collapsed;
+
+            }
+
+            #endregion
             #region Stockfish & AI Engines Setup
             // Path to Stockfish executable
             string stockfishPath = @"C:\Users\kero\Downloads\stockfish-windows-x86-64-avx2\stockfish\stockfish-windows-x86-64-avx2.exe";
@@ -103,15 +126,20 @@ namespace chess
             Analsisstockfish = new(stockfishPath);
             Calculate = new(stockfishPath);
 
-            Ai = new(boardUI, Player.Black);
+            //Ai = new(boardUI, Player.Black);
+
+            this.IsCoach = isCoach;
+            
 
             AIService = new(Ai, Playingstockfish);
             #endregion
-
             #region Event Subscriptions & Listeners
             // Subscribe to UI and board events
             boardUI.MoveResult += BoardUI_MoveResult;
             boardUI.Calculate += Calaculate_Eval;
+            game.OnCheckDetected += Board_OnCheck;
+            game.OnCheckmateDetected += Board_OnCheckmate;
+            game.OnCheckCleared += Board_OnCheckCleared;
 
             boardUI.IsEatMove += BoardUI_IsEatMove;
 
@@ -148,7 +176,6 @@ namespace chess
                 }
             };
             #endregion
-
             #region Timers & Game Startup
             // Initialize and start game loops and clocks
             SetupGameLoop();
@@ -219,6 +246,22 @@ namespace chess
         {
             AddCapturedPiece(obj);
         }
+        private void Board_OnCheck()
+        {
+            isCheckAnimationActive = true;
+        }
+        private void Board_OnCheckCleared()
+        {
+            isCheckAnimationActive = false;
+            isCheckMateAnimationActive = false;
+            crosshairControl.HideCrosshair();
+        }
+
+       
+        private void Board_OnCheckmate()
+        {
+            isCheckMateAnimationActive = true;
+        }
 
         private void SetupGameLoop()
         {
@@ -254,16 +297,23 @@ namespace chess
             SetFormattingBlack(timeMangment.GetBlackTime());
             SetFormattingWhite(timeMangment.GetWhiteTime());
         }
+       
+       
 
+       
         private void BoardUI_MoveResult(bool isMoveSuccessful)
         {
             if (isMoveSuccessful)
             {
-                string fen = boardUI.BoardToFEN();
-                UpdateEvalBar(fen);
-
-                
-                if (IsOnlineGame && !_isReceivingNetworkMove)
+                if(Ailevel!= AILevel.None || IsCoach)
+                {
+                    MessageBox.Show("d");
+                    string fen = boardUI.BoardToFEN();
+                    UpdateEvalBar(fen);
+                    AiPlay(Ailevel);
+                }
+                HandleDraw();
+                if(IsOnlineGame && !_isReceivingNetworkMove)
                 {
                     string from = boardUI.LastMoveFrom;
                     string to = boardUI.LastMoveTo;
@@ -294,14 +344,24 @@ namespace chess
             StockfishAnalysis analysis = await Analsisstockfish.AnalyzePositionAsync(fen, moveTimeMs: 300);
             SetEvalBar(evaluationBar.UpdateEvalBarFromStockfish(analysis));
         }
+        
 
         private async void Game_Loop_Tick(object? sender, EventArgs e)
         {
             crosshairControl.HideCrosshair();
-            HandleCheck();
-            HandleCheckmate();
-            HandleDraw();
-            AiPlay(Ailevel);
+            if (isCheckAnimationActive)
+            {
+                string? square = boardUI.GetKingSquare(game.CurrentPlayer());
+                crosshairControl.MovementCrosshair(square);
+            }
+            if(isCheckMateAnimationActive)
+            {
+                string? square = boardUI.GetKingSquare(game.CurrentPlayer());
+                crosshairControl.MovementCrosshair(square);
+                crosshairControl.MovementArrow(square);
+                gameClock.Stop();
+            }
+          
 
             if (timeMangment.IsTimeOver())
             {
@@ -364,6 +424,9 @@ namespace chess
         {
             if (movesList.Count > 0)
                 boardUI.MovePieceUI(movesList[0].To, movesList[0].From);
+
+
+           
         }
 
         private void MainWindow_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -388,46 +451,16 @@ namespace chess
                 OverlayCanvas.Children.Clear();
             }
         }
-
-        private void HandleCheck()
-        {
-            if (game.IsInCheck(Player.White))
-            {
-                string? square = boardUI.GetKingSquare(Player.White);
-                crosshairControl.MovementCrosshair(square);
-            }
-            else if (game.IsInCheck(Player.Black))
-            {
-                string? square = boardUI.GetKingSquare(Player.Black);
-                crosshairControl.MovementCrosshair(square);
-            }
-        }
-
-        private void HandleCheckmate()
-        {
-            if (game.IsCheckMate(Player.White))
-            {
-                string? square = boardUI.GetKingSquare(Player.White);
-                crosshairControl.MovementArrow(square);
-                gameClock.Stop();
-            }
-            else if (game.IsCheckMate(Player.Black))
-            {
-                string? square = boardUI.GetKingSquare(Player.Black);
-                crosshairControl.MovementArrow(square);
-                gameClock.Stop();
-            }
-        }
-
         private void HandleDraw()
         {
             if (game.IsDraw())
             {
                 gameClock.Stop();
                 MessageBox.Show("The game is a draw!");
+                return;
             }
+          
         }
-
         private void StopGame()
         {
             Game_Loop.Stop();
@@ -438,7 +471,6 @@ namespace chess
         {
             NavigationService?.Navigate(new StartPage());
         }
-
         private void Overlay_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
             if (e.RightButton == System.Windows.Input.MouseButtonState.Pressed)

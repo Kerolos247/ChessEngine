@@ -17,6 +17,7 @@ namespace chess.UI.Controls
         public event Action<bool> MoveResult;
         public event Action<string,string,string> Calculate;
         public event Action<string> IsEatMove;
+       
 
         public string currentPlayerOnline="";
         private readonly Canvas _chessCanvas;
@@ -35,16 +36,16 @@ namespace chess.UI.Controls
         private readonly BoardThemeRenderer _themeRenderer;
         private readonly PieceDisplayManager _pieceManager;
         private readonly BoardSelectionVisualizer _selectionVisualizer;
-        private readonly ChessRules _rules;
+        private ChessRules _rules;
 
         public Player currentPlayer { get; set; }
 
-        public BoardUI(Canvas canvas, ChessRules rules, int boardNumber, string currentPlayerOnline2)
+        public BoardUI(Canvas canvas,int boardNumber, string currentPlayerOnline2)
         {
             _chessCanvas = canvas;
             _tiles = new Rectangle[8, 8];
             _pieces = new TextBlock[8, 8];
-            _rules = rules;
+           
             currentPlayer = Player.White;
             this.currentPlayerOnline = currentPlayerOnline2;
 
@@ -55,6 +56,10 @@ namespace chess.UI.Controls
            
             _themeRenderer.Render(boardNumber, _tiles, _pieces, Tile_Click);
             _pieceManager.DrawInitialPosition();
+        }
+        public void SetGame(ChessRules game)
+        {
+            this._rules = game;
         }
 
         public string? GetKingSquare(Player player)

@@ -14,7 +14,8 @@ namespace chess
         public int SelectedBoardNumber { get; private set; } = -1;
         bool IsAi=false;
         bool IsOnlineGame=false;
-
+        bool IsCoach=false;
+        bool Isfreind = false;
 
         private readonly string[] imagePaths = new string[]
         {
@@ -24,12 +25,14 @@ namespace chess
             @"C:\Users\keroA\OneDrive\Pictures\Screenshots\Screenshot 2026-06-17 110840.png",
         };
 
-        public SelectBoardPage(int minutes,bool IsAi,bool IsOnlineGame)
+        public SelectBoardPage(int minutes,bool IsAi,bool IsOnlineGame,bool IsCoach,bool Isfreind)
         {
             InitializeComponent();
             LoadImagesToUI();
             this.IsAi = IsAi;
             this.IsOnlineGame = IsOnlineGame;
+            this.IsCoach = IsCoach;
+            this.Isfreind = Isfreind;
         }
 
         private void LoadImagesToUI()
@@ -76,18 +79,45 @@ namespace chess
                 return;
             }
             GameSettingsPlayOffline.SelectedBoard = SelectedBoardNumber;
-            if (!IsAi&&!IsOnlineGame)
+           
+
+            if (IsOnlineGame)
             {
-                this.NavigationService.Navigate(new MainPage(GameSettingsPlayOffline.SelectedTime, GameSettingsPlayOffline.SelectedBoard, IsOnlineGame));
+                NavigationService.Navigate(new CreateRoomPage());
+                return;
             }
-            else if (IsOnlineGame)
+
+          
+            if (IsCoach)
             {
-                this.NavigationService.Navigate(new CreateRoomPage());
+              
+               
+
+                NavigationService.Navigate(new MainPage(
+                    GameSettingsPlayOffline.SelectedTime,
+                    GameSettingsPlayOffline.SelectedBoard,
+                    isOnlineGame: false,
+                    isCoach: true
+                ));
+                return;
             }
-            else
+
+           
+            if (IsAi)
             {
-                this.NavigationService.Navigate(new ChooseLevelAiPage(GameSettingsPlayOffline.SelectedTime, GameSettingsPlayOffline.SelectedBoard));
+                NavigationService.Navigate(new ChooseLevelAiPage(
+                    GameSettingsPlayOffline.SelectedTime,
+                    GameSettingsPlayOffline.SelectedBoard
+                ));
+                return;
             }
+
+           
+            NavigationService.Navigate(new MainPage(
+                GameSettingsPlayOffline.SelectedTime,
+                GameSettingsPlayOffline.SelectedBoard,
+                isOnlineGame: false, isFreind: true
+            ));
         }
 
         private void Back_Click(object sender, RoutedEventArgs e)

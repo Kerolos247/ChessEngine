@@ -44,10 +44,10 @@ namespace chess.Services
                     return await stockfish.GetBestMoveAsync(fen);
             }
         }
-        public async Task<string> AiMy(string fen)
-        {
-            return chessAI.GetBestMove();
-        }
+        //public async Task<string> AiMy(string fen)
+        //{
+        //    return chessAI.GetBestMove();
+        //}
         private async Task<string> GetBeginnerMoveAsync(string fen)
         {
             return await stockfish.GetBestMoveAsync(fen, movetimeMs: 10);
