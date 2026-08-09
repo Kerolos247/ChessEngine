@@ -11,14 +11,12 @@ namespace chess.Core
     public class ChessRules
     {
         private ChessGame game;
-        private readonly BoardUI boardUI;
         public event Action? OnCheckDetected;
         public event Action? OnCheckmateDetected;
         public event Action? OnCheckCleared;
-        public ChessRules(BoardUI boardUI)
+        public ChessRules(ChessGame game)
         {
-            game = new ChessGame();
-            this.boardUI = boardUI;
+            this.game = game;
         }
         public void MakeMove(string from, string to, Player player)
         {
@@ -59,7 +57,10 @@ namespace chess.Core
 
             return game.IsCheckmated(player);
         }
-
+        public string GetCurrentFen()
+        {
+            return game.GetFen();
+        }
         public bool IsDraw() => game.IsDraw();
 
         public Player CurrentPlayer() => game.WhoseTurn;

@@ -66,6 +66,60 @@ namespace chess.Infrastructure.StockfishEngine
             }
         }
 
+        //public Task<string> GetBestMoveAsync(string fen, int depth = 20, int movetimeMs = 0)
+        //{
+        //    return Task.Run(() =>
+        //    {
+        //        lock (engineLock)
+        //        {
+        //            if (engine == null || engine.HasExited)
+        //            {
+        //                return string.Empty;
+        //            }
+
+        //            SendCommand("isready");
+        //            WaitFor("readyok");
+
+        //            SendCommand($"position fen {fen}");
+
+        //            if (movetimeMs > 0)
+        //            {
+        //                SendCommand($"go movetime {movetimeMs}");
+        //            }
+        //            else
+        //            {
+        //                SendCommand($"go depth {depth}");
+        //            }
+
+        //            string line;
+        //            try
+        //            {
+        //                while (!engine.HasExited && (line = engine.StandardOutput.ReadLine()) != null)
+        //                {
+        //                    if (string.IsNullOrWhiteSpace(line)) continue;
+
+        //                    if (line.StartsWith("bestmove"))
+        //                    {
+        //                        var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        //                        if (parts.Length >= 2 && parts[1] != "(none)")
+        //                        {
+        //                            return parts[1].Trim();
+        //                        }
+
+        //                        break;
+        //                    }
+        //                }
+        //            }
+        //            catch
+        //            {
+
+        //            }
+
+        //            return string.Empty;
+        //        }
+        //    });
+        //}
         public Task<string> GetBestMoveAsync(string fen, int depth = 20, int movetimeMs = 0)
         {
             return Task.Run(() =>
@@ -77,6 +131,8 @@ namespace chess.Infrastructure.StockfishEngine
                         return string.Empty;
                     }
 
+                    // 1. تنظيف شامل للمحرك
+                    SendCommand("stop");
                     SendCommand("isready");
                     WaitFor("readyok");
 
@@ -88,32 +144,76 @@ namespace chess.Infrastructure.StockfishEngine
                     }
                     else
                     {
-                        SendCommand($"go depth {depth}");
+                        SendCommand($"go depth {depth} movetime 2500");
                     }
 
-                    string line;
+                    // 2. استخدام التوقيت لحماية الحلقة من الهروب السريع
+                    // سنعطي الكود مهلة أقصاها نصف ثانية بانتظار سطر bestmove
+                    DateTime startTime = DateTime.Now;
+                    double timeoutMilliseconds = movetimeMs > 0 ? movetimeMs + 500 : 3000;
+
                     try
                     {
-                        while (!engine.HasExited && (line = engine.StandardOutput.ReadLine()) != null)
+                        while (!engine.HasExited)
                         {
+                            // حماية ضد التعليق اللانهائي وفي نفس الوقت عدم الخروج المبكر
+                            if ((DateTime.Now - startTime).TotalMilliseconds > timeoutMilliseconds)
+                            {
+                                break;
+                            }
+
+                            // قراءة السطر التالي
+                            string line = engine.StandardOutput.ReadLine();
+                            if (line == null)
+                            {
+                                // إذا كان فارغاً مؤقتاً، ننتظر 5 مللي ثانية ونكمل للحفاظ على الخيط
+                                Task.Delay(5).Wait();
+                                continue;
+                            }
+
                             if (string.IsNullOrWhiteSpace(line)) continue;
+                            if (line.StartsWith("info")) continue;
 
                             if (line.StartsWith("bestmove"))
                             {
                                 var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-                                if (parts.Length >= 2 && parts[1] != "(none)")
+                                if (parts.Length >= 2)
                                 {
+                                    if (parts[1] == "(none)")
+                                    {
+                                        return "GAME_OVER";
+                                    }
                                     return parts[1].Trim();
                                 }
-
                                 break;
                             }
                         }
                     }
                     catch
                     {
+                        // معالجة خطأ القراءة
+                    }
 
+                    // 3. 💡 آلية الإنقاذ الذاتي (Self-Healing / Retry):
+                    // إذا وصلنا هنا ورجع نص فارغ بسبب ضيق الوقت (30ms)، نمنح المحرك محاولة أخيرة بـ 100ms
+                    if (movetimeMs == 30)
+                    {
+                        // إعادة استدعاء نفس الدالة بوقت أطول قليلاً لإنقاذ الماتش دون إيقافه
+                        SendCommand("stop");
+                        SendCommand("position fen " + fen);
+                        SendCommand("go movetime 150");
+
+                        // قراءة سريعة للمحاولة الثانية
+                        string retryLine;
+                        while (!engine.HasExited && (retryLine = engine.StandardOutput.ReadLine()) != null)
+                        {
+                            if (retryLine.StartsWith("bestmove"))
+                            {
+                                var p = retryLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                                if (p.Length >= 2 && p[1] != "(none)") return p[1].Trim();
+                            }
+                        }
                     }
 
                     return string.Empty;

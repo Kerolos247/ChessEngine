@@ -94,7 +94,7 @@ namespace chess
 
             boardUI = new(ChessCanvas,boardNumber, _myColor);
 
-            game = new(boardUI);
+            game = new(new ChessGame());
 
             boardUI.SetGame(game);
 
@@ -104,7 +104,10 @@ namespace chess
 
 
 
-          
+            if(!isCoach)
+            {
+                HintAiButton.Visibility = Visibility.Collapsed;
+            }
             if (IsOnlineGame || this.Isfreind)
             {
                 EvalBarGrid.Visibility = Visibility.Collapsed;
@@ -126,7 +129,7 @@ namespace chess
             Analsisstockfish = new(stockfishPath);
             Calculate = new(stockfishPath);
 
-            //Ai = new(boardUI, Player.Black);
+            Ai = new(boardUI, Player.Black);
 
             this.IsCoach = isCoach;
             
@@ -239,6 +242,30 @@ namespace chess
                 }
             }
         }
+        public void DrawArrow(string fromSquare, string toSquare)
+        {
+            // 1. تحويل المربعات النصية (مثل "e2" و "e4") إلى نقاط بكسل باستخدام كودك بعد التعديل
+            Point startPos = ChessCoordinates.SquareToCanvasPixels(fromSquare);
+            Point endPos = ChessCoordinates.SquareToCanvasPixels(toSquare);
+
+            // 2. تعيين نقطة بداية السهم
+            boardOverlay.SetArrowStart(startPos);
+
+            // 3. إنشاء الخط وضخه في الـ Canvas
+            Line newLine = boardOverlay.CreateLine();
+            if (newLine != null)
+            {
+                boardOverlay.SetCurrentArrow(newLine);
+                OverlayCanvas.Children.Add(newLine);
+
+                // 4. مد الخط إلى المربع المستهدف
+                boardOverlay.UpdateLine(endPos);
+
+                // 5. رسم رأس السهم وإنهاء العملية تماماً كأنك رسمته بالماوس
+                DrawArrowHead();
+                boardOverlay.Restart();
+            }
+        }
 
         #endregion
 
@@ -297,20 +324,46 @@ namespace chess
             SetFormattingBlack(timeMangment.GetBlackTime());
             SetFormattingWhite(timeMangment.GetWhiteTime());
         }
-       
-       
 
-       
+
+
+        private async void HintAi_Click(object sender, RoutedEventArgs e)
+        {
+            OverlayCanvas.Children.Clear();
+
+            string fen = game.GetCurrentFen();
+            string bestmove = await AIService.GetMoveAsync(fen,AILevel.Grandmaster);
+
+            if (bestmove == "GAME_OVER" || string.IsNullOrEmpty(bestmove))
+            {
+                MessageBox.Show("a7a Yasta");
+                return;
+            }
+
+
+            string from = bestmove.Substring(0, 2);
+            string to = bestmove.Substring(2, 2);
+            DrawArrow(from, to);
+
+
+
+        }
         private void BoardUI_MoveResult(bool isMoveSuccessful)
         {
             if (isMoveSuccessful)
             {
-                if(Ailevel!= AILevel.None || IsCoach)
+                if(Ailevel!= AILevel.None)
                 {
-                    MessageBox.Show("d");
-                    string fen = boardUI.BoardToFEN();
+
+                    string fen = game.GetCurrentFen();
                     UpdateEvalBar(fen);
                     AiPlay(Ailevel);
+                }
+                if(IsCoach)
+                {
+                    string fen = game.GetCurrentFen();
+                    UpdateEvalBar(fen);
+                    AiPlay(AILevel.AiCoach);
                 }
                 HandleDraw();
                 if(IsOnlineGame && !_isReceivingNetworkMove)
@@ -329,8 +382,13 @@ namespace chess
 
         private async void Calaculate_Eval(string fenBefor, string fenAfter, string move)
         {
+            if (Ailevel == AILevel.None && !IsCoach)
+                return;
+
+
             try
             {
+
                 string report = await Calculate.GetMoveTacticsAsync(fenBefor, move, fenAfter);
             }
             catch (Exception ex)
@@ -384,7 +442,7 @@ namespace chess
 
             if (CurrentPlayer == Player.Black)
             {
-                string fen = boardUI.BoardToFEN();
+                string fen = game.GetCurrentFen();
                 string bestmove = await AIService.GetMoveAsync(fen, Ailevel);
 
                 if (string.IsNullOrEmpty(bestmove) || bestmove.Length < 4 || bestmove.Contains("none"))
@@ -395,7 +453,7 @@ namespace chess
                 string from = bestmove.Substring(0, 2);
                 string to = bestmove.Substring(2, 2);
 
-                string fenafter = boardUI.BoardToFEN();
+                string fenafter = game.GetCurrentFen();
                 boardUI.TryMove(from, to,"");
 
                 move newMove = new move { From = from, To = to };

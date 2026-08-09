@@ -125,8 +125,7 @@ namespace chess.UI.Controls
                 }
 
             }
-
-
+           
             if (!_rules.IsMoveValid(from, to, currentPlayer))
             {
                 return false;
@@ -161,7 +160,7 @@ namespace chess.UI.Controls
 
         public string BoardToFEN()
         {
-            return _pieceManager.BoardToFEN(currentPlayer);
+            return _rules.GetCurrentFen();
         }
 
         public string GetPieceAt(int row, int col)

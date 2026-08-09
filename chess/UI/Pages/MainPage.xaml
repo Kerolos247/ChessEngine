@@ -69,6 +69,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <WrapPanel x:Name="BlackCapturedPanel" Grid.Row="0" Orientation="Horizontal" Margin="5,0,5,10" HorizontalAlignment="Left"/>
@@ -101,7 +102,26 @@
 
                     <WrapPanel x:Name="WhiteCapturedPanel" Grid.Row="4" Orientation="Horizontal" Margin="5,10,5,0" HorizontalAlignment="Left"/>
 
-                    <Button Grid.Row="5" Height="45" Margin="0,15,0,0" Click="BackToMenu_Click" Cursor="Hand">
+                    <!-- زر الـ Hint AI المضاف بنفس التناسق -->
+                    <Button x:Name="HintAiButton" Grid.Row="5" Height="45" Margin="0,15,0,0" Click="HintAi_Click" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="{x:Type Button}">
+                                <Border x:Name="btnBorder" Background="Transparent" BorderBrush="#FF6C63FF" BorderThickness="2" CornerRadius="12">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="💡 " FontSize="14" VerticalAlignment="Center"/>
+                                        <TextBlock Text="GET AI HINT" Foreground="#FF6C63FF" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="btnBorder" Property="Background" Value="#156C63FF"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                    <Button Grid.Row="6" Height="45" Margin="0,10,0,0" Click="BackToMenu_Click" Cursor="Hand">
                         <Button.Template>
                             <ControlTemplate TargetType="{x:Type Button}">
                                 <Border x:Name="btnBorder" Background="Transparent" BorderBrush="#FF3E8EDE" BorderThickness="2" CornerRadius="12">

@@ -9,6 +9,7 @@ namespace chess.Enum
     public enum AILevel
     {
         None,
+        AiCoach,
         Beginner,
         Intermediate,
         CandidateMaster,
