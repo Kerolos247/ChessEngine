@@ -11,6 +11,26 @@
   <ItemGroup>
     <None Remove="Images\Arrow.png" />
     <None Remove="Images\Crosshair.png" />
+    <None Remove="Infrastructure\StockfishEngine\Engines\stockfish-windows-x86-64-avx2.exe" />
+    <None Remove="Infrastructure\StockfishEngine\Engines\stockfish.exe" />
+    <None Remove="Sounds\capture.mp3" />
+    <None Remove="Sounds\capture.wav" />
+    <None Remove="Sounds\move.mp3" />
+    <None Remove="Sounds\move.wav" />
+    <None Remove="Sounds\standard_Capture.mp3" />
+    <None Remove="Sounds\standard_Move.mp3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Infrastructure\StockfishEngine\Engines\stockfish.exe">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Sounds\capture.wav">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Sounds\move.wav">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>

@@ -15,19 +15,29 @@ namespace chess.Infrastructure.StockfishEngine
         {
             engine = new Process();
             engine.StartInfo.FileName = path;
+
+          
+            string directory = System.IO.Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                engine.StartInfo.WorkingDirectory = directory;
+            }
+
+            
             engine.StartInfo.UseShellExecute = false;
             engine.StartInfo.RedirectStandardInput = true;
             engine.StartInfo.RedirectStandardOutput = true;
             engine.StartInfo.CreateNoWindow = true;
+
+         
             engine.Start();
 
+           
             SendCommand("uci");
             WaitFor("uciok");
 
             SendCommand($"setoption name Threads value {threads}");
             SendCommand($"setoption name Hash value {hash}");
-            SendCommand("isready");
-            WaitFor("readyok");
         }
 
         private void SendCommand(string command)
@@ -221,7 +231,7 @@ namespace chess.Infrastructure.StockfishEngine
             });
         }
 
-        public Task<StockfishAnalysis> AnalyzePositionAsync(string fen, int moveTimeMs = 2000)
+        public Task<StockfishAnalysis> AnalyzePositionAsync(string fen, int depth = 16)
         {
             return Task.Run(() =>
             {
@@ -237,7 +247,7 @@ namespace chess.Infrastructure.StockfishEngine
                     bool isMate = false;
 
                     SendCommand("position fen " + fen);
-                    SendCommand($"go movetime {moveTimeMs}");
+                    SendCommand($"go depth {depth}");
 
                     string line;
                     try

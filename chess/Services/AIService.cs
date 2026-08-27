@@ -1,96 +1,94 @@
 ﻿using chess.Engine;
 using chess.Enum;
 using chess.Infrastructure.StockfishEngine;
+using System;
 using System.Threading.Tasks;
 
 namespace chess.Services
 {
     public class AIService
     {
-        private readonly StockfishEngine stockfish;
-        private readonly ChessAiEngine chessAI;
-        public AIService(ChessAiEngine chessAI,StockfishEngine stockfish)
+        private readonly StockfishEngine _stockfish;
+        private readonly ChessAiEngine _chessAI;
+        private readonly Random _random;
+
+        public AIService(ChessAiEngine chessAI, StockfishEngine stockfish)
         {
-            this.chessAI = chessAI;
-            this.stockfish = stockfish;
+            _chessAI = chessAI;
+            _stockfish = stockfish;
+            _random = new Random();
         }
+
         public async Task<string> GetMoveAsync(string fen, AILevel level)
         {
-            switch (level)
+           
+            string move = level switch
             {
-                case AILevel.Beginner:
-                    return  await GetBeginnerMoveAsync(fen);
+                AILevel.Beginner => await GetBeginnerMoveAsync(fen),
+                AILevel.AiCoach => await GetAiCoachMoveAsync(fen),
+                AILevel.Intermediate => await GetIntermediateMoveAsync(fen),
+                AILevel.CandidateMaster => await GetCandidateMasterMoveAsync(fen),
+                AILevel.Grandmaster => await GetGrandmasterMoveAsync(fen),
+                _ => await _stockfish.GetBestMoveAsync(fen, 30)
+            };
 
-                case AILevel.AiCoach:
-                    return await AiMy(fen);
-
-                case AILevel.Intermediate:
-                    return await GetIntermediateMoveAsync(fen);
-
-                case AILevel.CandidateMaster:
-                    return  await GetCandidateMasterMoveAsync(fen);
-
-                case AILevel.Grandmaster:
-                    return  await GetGrandmasterMoveAsync(fen);
-
-                default:
-                    return await stockfish.GetBestMoveAsync(fen);
-            }
+            return string.IsNullOrEmpty(move) || move == "GAME_OVER" ? "GAME_OVER" : move;
         }
 
-        public async Task<string> AiMy(string fen)
+       
+        private async Task<string> GetAiCoachMoveAsync(string fen)
         {
-            return await chessAI.GetBestMove(fen,10);
+          
+            if (_random.Next(100) < 60)
+            {
+                return await _chessAI.GetBestMove(fen, 10);
+            }
+            return await _stockfish.GetBestMoveAsync(fen, movetimeMs: 15);
         }
+
+       
         private async Task<string> GetBeginnerMoveAsync(string fen)
         {
-            string bestMove = await stockfish.GetBestMoveAsync(fen, movetimeMs: 10);
-            if(string.IsNullOrEmpty(bestMove) || bestMove == "GAME_OVER")
+            if (_random.Next(100) < 75)
             {
-                return "GAME_OVER";
+                return await _chessAI.GetBestMove(fen, 10);
             }
-            return bestMove;
+            return await _stockfish.GetBestMoveAsync(fen, movetimeMs: 10);
         }
+
+       
         private async Task<string> GetIntermediateMoveAsync(string fen)
         {
-            string bestMove = await stockfish.GetBestMoveAsync(fen, movetimeMs: 20);
-            if(string.IsNullOrEmpty(bestMove) || bestMove == "GAME_OVER")
+            if (_random.Next(100) < 40)
             {
-                return "GAME_OVER";
+                return await _chessAI.GetBestMove(fen, 10);
             }
-            return bestMove;
+            return await _stockfish.GetBestMoveAsync(fen, movetimeMs: 25);
         }
 
+       
         private async Task<string> GetCandidateMasterMoveAsync(string fen)
         {
-
-            string bestMove = await stockfish.GetBestMoveAsync(fen, movetimeMs: 25);
-
-            if(string.IsNullOrEmpty(bestMove) || bestMove == "GAME_OVER")
+          
+            if (_random.Next(100) < 90)
             {
-                return "GAME_OVER";
+                return await _stockfish.GetBestMoveAsync(fen, movetimeMs: 40);
             }
 
-            return bestMove;
+          
+            return await _chessAI.GetBestMove(fen, 10);
         }
+
+       
         private async Task<string> GetGrandmasterMoveAsync(string fen)
         {
-            
-            string bestMove = await stockfish.GetBestMoveAsync(fen, movetimeMs: 60);
-
-            if (string.IsNullOrEmpty(bestMove) || bestMove == "GAME_OVER")
-            {
-                return "GAME_OVER";
-            }
-
-            return bestMove;
+          
+            return await _stockfish.GetBestMoveAsync(fen, movetimeMs: 100);
         }
 
         public void Dispose()
         {
-            stockfish.Dispose();
+            _stockfish.Dispose();
         }
-       
-
     }
 }
