@@ -59,28 +59,37 @@ public class BackendService
         _httpClient.DefaultRequestHeaders.Authorization = null;
     }
 
-    public async Task ConnectSessionHubAsync()
+    public async Task DisconnectSessionHubAsync()
     {
-        if (string.IsNullOrEmpty(JwtToken))
-            return;
-
         if (_sessionHubConnection != null)
         {
+            var connectionToClose = _sessionHubConnection;
+            _sessionHubConnection = null;
+
             try
             {
-                await _sessionHubConnection.StopAsync();
-                await _sessionHubConnection.DisposeAsync();
+                await connectionToClose.StopAsync();
+                await connectionToClose.DisposeAsync();
             }
             catch
             {
             }
-            _sessionHubConnection = null;
         }
+    }
+
+    public async Task ConnectSessionHubAsync()
+    {
+        if (string.IsNullOrEmpty(JwtToken))
+        {
+            return;
+        }
+
+        await DisconnectSessionHubAsync();
 
         _sessionHubConnection = new HubConnectionBuilder()
             .WithUrl($"{DefaultBaseUrl}/gameHub", options =>
             {
-                options.AccessTokenProvider = () => Task.FromResult(JwtToken);
+                options.AccessTokenProvider = () => Task.FromResult<string?>(JwtToken);
             })
             .WithAutomaticReconnect()
             .Build();

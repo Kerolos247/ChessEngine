@@ -7,10 +7,12 @@ namespace chess.UI.Pages
 {
     public partial class JoinRoomPage : Page
     {
+        private readonly JoinRoomViewModel _viewModel;
+
         public JoinRoomPage()
         {
             InitializeComponent();
-            DataContext = new JoinRoomViewModel(
+            _viewModel = new JoinRoomViewModel(
                 navigateToGame: (hubConnection, roomCode) =>
                 {
                     int gameMinutes = 10;
@@ -50,11 +52,19 @@ namespace chess.UI.Pages
                 {
                     await Dispatcher.InvokeAsync(func).Task.Unwrap();
                 });
+
+            DataContext = _viewModel;
+            Unloaded += JoinRoomPage_Unloaded;
         }
 
         private void TxtRoomCode_GotFocus(object sender, RoutedEventArgs e)
         {
             TxtRoomCode.SelectAll();
+        }
+
+        private async void JoinRoomPage_Unloaded(object sender, RoutedEventArgs e)
+        {
+            await _viewModel.CleanupOnUnloadAsync();
         }
     }
 }

@@ -8,7 +8,6 @@ namespace chess.UI.Pages
     public partial class CreateRoomPage : Page
     {
         private readonly CreateRoomViewModel _viewModel;
-        private bool _isInitialized;
 
         public CreateRoomPage()
         {
@@ -60,17 +59,18 @@ namespace chess.UI.Pages
 
             DataContext = _viewModel;
             Loaded += CreateRoomPage_Loaded;
+            Unloaded += CreateRoomPage_Unloaded;
         }
 
         private async void CreateRoomPage_Loaded(object sender, RoutedEventArgs e)
         {
-            if (_isInitialized)
-            {
-                return;
-            }
-
-            _isInitialized = true;
+            Loaded -= CreateRoomPage_Loaded;
             await _viewModel.InitializeRoomAsync();
+        }
+
+        private async void CreateRoomPage_Unloaded(object sender, RoutedEventArgs e)
+        {
+            await _viewModel.CleanupOnUnloadAsync();
         }
     }
 }

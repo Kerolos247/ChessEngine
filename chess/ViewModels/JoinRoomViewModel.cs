@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,7 +19,11 @@ namespace chess.ViewModels
         private readonly Action<Action> _dispatch;
         private readonly Func<Func<Task>, Task> _dispatchAsync;
 
+        private readonly SemaphoreSlim _joinLock = new SemaphoreSlim(1, 1);
         private HubConnection? _hubConnection;
+        private IDisposable? _forceLogoutSubscription;
+        private IDisposable? _gameStartedSubscription;
+        private bool _isHandedOffToGame;
 
         [ObservableProperty]
         private string _roomCode = string.Empty;
@@ -71,11 +76,20 @@ namespace chess.ViewModels
                 return;
             }
 
+            if (!await _joinLock.WaitAsync(0))
+            {
+                return;
+            }
+
             try
             {
                 IsJoinEnabled = false;
                 JoinButtonText = "Connecting...";
                 IsErrorVisible = false;
+                _isHandedOffToGame = false;
+
+                await DisposeCurrentConnectionAsync();
+                await BackendService.Instance.DisconnectSessionHubAsync();
 
                 _hubConnection = new HubConnectionBuilder()
                     .WithUrl(BackendUrl, options =>
@@ -85,26 +99,23 @@ namespace chess.ViewModels
                     .WithAutomaticReconnect()
                     .Build();
 
-                _hubConnection.On<string>("ForceLogout", async (message) =>
+                _forceLogoutSubscription = _hubConnection.On<string>("ForceLogout", async (message) =>
                 {
                     await _dispatchAsync(async () =>
                     {
                         _showWarning(message, "Force Logout");
                         BackendService.Instance.ClearSession();
-                        if (_hubConnection != null)
-                        {
-                            await _hubConnection.StopAsync();
-                            await _hubConnection.DisposeAsync();
-                            _hubConnection = null;
-                        }
+                        await DisposeCurrentConnectionAsync();
                         _navigateToLogin();
                     });
                 });
 
-                _hubConnection.On("GameStarted", () =>
+                _gameStartedSubscription = _hubConnection.On("GameStarted", () =>
                 {
                     _dispatch(() =>
                     {
+                        _isHandedOffToGame = true;
+                        DisposePageSubscriptions();
                         _navigateToGame(_hubConnection, code);
                     });
                 });
@@ -121,9 +132,11 @@ namespace chess.ViewModels
                     ShowError("Room not found or already full!");
                     ResetButton();
 
-                    await _hubConnection.StopAsync();
-                    await _hubConnection.DisposeAsync();
-                    _hubConnection = null;
+                    await DisposeCurrentConnectionAsync();
+                    if (BackendService.Instance.IsAuthenticated)
+                    {
+                        await BackendService.Instance.ConnectSessionHubAsync();
+                    }
                 }
             }
             catch (Exception ex)
@@ -131,22 +144,45 @@ namespace chess.ViewModels
                 ShowError($"Connection failed: {ex.Message}");
                 ResetButton();
 
-                if (_hubConnection != null)
+                await DisposeCurrentConnectionAsync();
+                if (BackendService.Instance.IsAuthenticated)
                 {
-                    await _hubConnection.DisposeAsync();
-                    _hubConnection = null;
+                    await BackendService.Instance.ConnectSessionHubAsync();
                 }
+            }
+            finally
+            {
+                _joinLock.Release();
+            }
+        }
+
+        public async Task CleanupOnUnloadAsync()
+        {
+            if (_isHandedOffToGame)
+            {
+                return;
+            }
+
+            bool hadConnection = _hubConnection != null;
+            await DisposeCurrentConnectionAsync();
+
+            if (hadConnection && BackendService.Instance.IsAuthenticated)
+            {
+                await BackendService.Instance.ConnectSessionHubAsync();
             }
         }
 
         [RelayCommand]
         private async Task BackAsync()
         {
-            if (_hubConnection != null)
+            if (!_isHandedOffToGame)
             {
-                await _hubConnection.StopAsync();
-                await _hubConnection.DisposeAsync();
-                _hubConnection = null;
+                bool hadConnection = _hubConnection != null;
+                await DisposeCurrentConnectionAsync();
+                if (hadConnection && BackendService.Instance.IsAuthenticated)
+                {
+                    await BackendService.Instance.ConnectSessionHubAsync();
+                }
             }
 
             _navigateBack();
@@ -162,6 +198,34 @@ namespace chess.ViewModels
         {
             IsJoinEnabled = true;
             JoinButtonText = "Join Match";
+        }
+
+        private void DisposePageSubscriptions()
+        {
+            _forceLogoutSubscription?.Dispose();
+            _forceLogoutSubscription = null;
+            _gameStartedSubscription?.Dispose();
+            _gameStartedSubscription = null;
+        }
+
+        private async Task DisposeCurrentConnectionAsync()
+        {
+            DisposePageSubscriptions();
+
+            if (_hubConnection != null)
+            {
+                var connectionToClose = _hubConnection;
+                _hubConnection = null;
+
+                try
+                {
+                    await connectionToClose.StopAsync();
+                    await connectionToClose.DisposeAsync();
+                }
+                catch
+                {
+                }
+            }
         }
     }
 }
