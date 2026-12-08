@@ -12,3 +12,4 @@ namespace chess.Models
         public int mate { get; set; }
     }
 }
+

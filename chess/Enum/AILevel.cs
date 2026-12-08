@@ -16,3 +16,4 @@ namespace chess.Enum
         Grandmaster
     }
 }
+

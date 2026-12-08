@@ -1,50 +1,46 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Navigation;
+using chess.ViewModels;
 
 namespace chess
 {
     public partial class RegisterPage : Page
     {
+        private readonly RegisterViewModel _viewModel;
+
         public RegisterPage()
         {
             InitializeComponent();
+            _viewModel = new RegisterViewModel(
+                navigateToStart: () =>
+                {
+                    if (this.NavigationService != null)
+                    {
+                        this.NavigationService.Navigate(new StartPage());
+                    }
+                },
+                navigateToLogin: () =>
+                {
+                    if (this.NavigationService != null)
+                    {
+                        this.NavigationService.Navigate(new LoginPage());
+                    }
+                },
+                showSuccess: (message, title) =>
+                {
+                    MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
+                });
+            DataContext = _viewModel;
         }
 
-        private void Register_Click(object sender, RoutedEventArgs e)
+        private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
         {
-            string username = UsernameBox.Text;
-            string password = PasswordBox.Password;
-            string confirm = ConfirmBox.Password;
-
-            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password) || string.IsNullOrEmpty(confirm))
-            {
-                ErrorText.Text = "Please fill in all fields.";
-                return;
-            }
-
-            if (password != confirm)
-            {
-                ErrorText.Text = "Passwords do not match!";
-                return;
-            }
-
-            MessageBox.Show("Account created successfully! You can now login.", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
-
-           
-            if (this.NavigationService != null)
-            {
-                this.NavigationService.Navigate(new LoginPage());
-            }
+            _viewModel.Password = PasswordBox.Password;
         }
 
-        private void BackToLogin_Click(object sender, RoutedEventArgs e)
+        private void ConfirmBox_PasswordChanged(object sender, RoutedEventArgs e)
         {
-            
-            if (this.NavigationService != null)
-            {
-                this.NavigationService.Navigate(new LoginPage());
-            }
+            _viewModel.ConfirmPassword = ConfirmBox.Password;
         }
     }
 }

@@ -8,9 +8,9 @@ namespace chess.Models
 {
     public static class GameSettingsPlayOffline
     {
-        public static int SelectedTime { get; set; } = 10; 
+        public static int SelectedTime { get; set; } = 10;
         public static int SelectedBoard { get; set; } = 1;
-
 
     }
 }
+

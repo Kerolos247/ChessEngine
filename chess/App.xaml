@@ -4,6 +4,7 @@
              xmlns:local="clr-namespace:chess"
              StartupUri="UI/Pages/LoginPage.xaml">
     <Application.Resources>
-         
+
     </Application.Resources>
 </Application>
+

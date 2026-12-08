@@ -12,7 +12,6 @@ namespace chess.Engine
         private readonly BoardUI boardUI;
         private readonly Player aiPlayer;
 
-    
         public int maxDepth = 8;
 
         public int timeLimitMs = 5000;
@@ -22,7 +21,6 @@ namespace chess.Engine
 
         private Dictionary<string, (int depth, int score, int flag)> transpositionTable = new Dictionary<string, (int depth, int score, int flag)>();
 
-       
         private (string From, string To)?[,] killerMoves = new (string From, string To)?[64, 2];
         private Dictionary<string, int> historyHeuristic = new Dictionary<string, int>();
 
@@ -38,11 +36,6 @@ namespace chess.Engine
             {"♔", 20000}, {"♚", 20000}
         };
 
-        // ---------------------------------------------------------------
-        // Piece-Square Tables (PeSTO-style, White's perspective).
-        // Row 0 = rank 8, Row 7 = rank 1. Column 0 = file a, Column 7 = file h.
-        // For Black pieces the table is mirrored vertically (row -> 7-row).
-        // ---------------------------------------------------------------
         private static readonly int[,] PawnMG = {
             {0,0,0,0,0,0,0,0},
             {98,134,61,95,68,126,34,-11},
@@ -130,11 +123,6 @@ namespace chess.Engine
             this.aiPlayer = aiPlayer;
         }
 
-        // -----------------------------------------------------------------
-        // Lightweight, WPF-free board representation used ONLY during search.
-        // No Canvas/TextBlock/Rectangle here, so it can be freely created,
-        // cloned, and mutated on a background thread without touching the UI.
-        // -----------------------------------------------------------------
         private class SearchBoard
         {
             private readonly string[,] pieces = new string[8, 8];
@@ -186,9 +174,6 @@ namespace chess.Engine
                 var (toR, toC) = FromSquare(to);
                 string movingPiece = GetPieceAt(fromR, fromC);
 
-                // Keep the material array in sync with promotions: if a pawn reaches the
-                // last rank, ChessDotNet's default MakeMove promotes it to a queen, so we
-                // mirror that here — otherwise EvaluateBoard would keep scoring it as a pawn.
                 bool isPawn = movingPiece == "♙" || movingPiece == "♟";
                 bool reachedLastRank = toR == 0 || toR == 7;
                 if (isPawn && reachedLastRank)
@@ -218,14 +203,6 @@ namespace chess.Engine
             }
         }
 
-        // -----------------------------------------------------------------
-        // Root search entry point: fully async, never blocks the UI thread.
-        //
-        // Everything up to (and not including) the `await Task.Run(...)` line runs
-        // synchronously on the calling thread — that's the ONLY safe place to read
-        // the real, WPF-owned `boardUI`. Once we hand off to Task.Run, the search
-        // works exclusively on the WPF-free SearchBoard snapshot.
-        // -----------------------------------------------------------------
         public async Task<string> GetBestMove(string fen = "", int depthOverride = 0)
         {
             string rootFen = string.IsNullOrEmpty(fen) ? boardUI.BoardToFEN() : fen;
@@ -245,8 +222,6 @@ namespace chess.Engine
             return await Task.Run(() => RunSearch(rootBoard, effectiveMaxDepth)).ConfigureAwait(false);
         }
 
-        // The actual CPU-bound iterative-deepening search. Runs entirely on a
-        // background thread pool thread — safe because SearchBoard has zero UI ties.
         private string RunSearch(SearchBoard rootBoard, int effectiveMaxDepth)
         {
             transpositionTable.Clear();
@@ -260,7 +235,6 @@ namespace chess.Engine
 
             if (rootMoves.Count == 0)
             {
-                // No legal moves for the AI: checkmate or stalemate, nothing to play.
                 return null;
             }
 
@@ -296,22 +270,17 @@ namespace chess.Engine
                     }
                 }
 
-                // Only commit this depth's result if the search for it actually completed
-                // (or at least found a candidate) — avoids returning a half-searched, biased move.
                 if (currentBest != null)
                 {
                     bestMove = currentBest.Value.From + currentBest.Value.To;
                 }
 
-                // If we already found a forced mate, no need to search deeper.
                 if (Math.Abs(bestScore) >= MATE_SCORE - 1000)
                 {
                     break;
                 }
             }
 
-            // Fallback: if somehow nothing was ever set (e.g. time ran out on depth 1
-            // before evaluating the first move), just play the first legal move.
             if (bestMove == null)
             {
                 bestMove = rootMoves[0].From + rootMoves[0].To;
@@ -329,7 +298,6 @@ namespace chess.Engine
         {
             if ((depth & 31) == 0 && TimeIsUp())
             {
-                // Bail out gracefully with a static evaluation if we run out of time mid-search.
                 return EvaluateBoard(board);
             }
 
@@ -425,15 +393,13 @@ namespace chess.Engine
             return bestValue;
         }
 
-        // Mate/stalemate scoring. `depth` is the remaining search depth at the node where
-        // the side to move has no legal moves — used so that shorter mates score higher.
         private int TerminalScore(SearchBoard board, Player playerToMove, bool maximizing, int depth)
         {
             bool inCheck = IsKingInCheck(board, playerToMove);
 
             if (!inCheck)
             {
-                return 0; // Stalemate = draw.
+                return 0;
             }
 
             if (maximizing)
@@ -510,9 +476,6 @@ namespace chess.Engine
             return maximizing ? alpha : beta;
         }
 
-        // -----------------------------------------------------------------
-        // Static Exchange Evaluation.
-        // -----------------------------------------------------------------
         private int SEE(SearchBoard board, (string From, string To) move, Player attacker)
         {
             int tr = RowOf(move.To), tc = ColOf(move.To);
@@ -588,10 +551,6 @@ namespace chess.Engine
             return PieceValues.TryGetValue(piece, out int v) ? v : 0;
         }
 
-        // -----------------------------------------------------------------
-        // Real evaluation function: material + piece-square tables,
-        // interpolated between middlegame and endgame by game phase.
-        // -----------------------------------------------------------------
         private int EvaluateBoard(SearchBoard board)
         {
             int mgScore = 0;
@@ -685,10 +644,6 @@ namespace chess.Engine
             }
         }
 
-        // -----------------------------------------------------------------
-        // Manual check detection, needed to tell checkmate apart from
-        // stalemate when a side has zero moves.
-        // -----------------------------------------------------------------
         private bool IsKingInCheck(SearchBoard board, Player player)
         {
             (int r, int c)? kingPos = FindKing(board, player);
@@ -784,9 +739,6 @@ namespace chess.Engine
 
         private bool InBounds(int r, int c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 
-        // -----------------------------------------------------------------
-        // Move ordering.
-        // -----------------------------------------------------------------
         private void OrderMoves(SearchBoard board, List<(string From, string To)> moves, Player player, int depth)
         {
             moves.Sort((a, b) => MoveScore(board, b, player, depth).CompareTo(MoveScore(board, a, player, depth)));
@@ -837,9 +789,6 @@ namespace chess.Engine
             historyHeuristic[key] = cur + depth * depth;
         }
 
-        // -----------------------------------------------------------------
-        // Helpers.
-        // -----------------------------------------------------------------
         private Player Opponent(Player p) => p == Player.White ? Player.Black : Player.White;
 
         private bool IsPlayerPiece(string piece, Player player)

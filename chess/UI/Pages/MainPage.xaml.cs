@@ -1,4 +1,4 @@
-﻿using chess.Core;
+using chess.Core;
 using chess.Engine;
 using chess.Enum;
 using chess.Infrastructure.Services;
@@ -24,13 +24,11 @@ namespace chess
     public partial class MainPage : Page
     {
         #region Game Core & Rules
-        // Core game rules and move history list
         private readonly ChessRules game;
         List<move> movesList = new List<move>();
         private double _lastEvalPercent = 0.5;
         #endregion
         #region UI & Visual Controls
-        // UI components, board visuals, crosshair, evaluation bar, and interaction state
         private readonly BoardUI boardUI;
         private readonly Crosshair crosshairControl;
         private readonly BoardOverlay boardOverlay;
@@ -40,7 +38,6 @@ namespace chess
         private bool isCheckMateAnimationActive = false;
         #endregion
         #region AI & Stockfish Engines
-        // AI engines, analysis instances, and difficulty settings
         private readonly ChessAiEngine Ai;
         private readonly StockfishEngine Analsisstockfish;
         private readonly StockfishEngine Playingstockfish;
@@ -50,36 +47,31 @@ namespace chess
         private AILevel Ailevel;
         #endregion
         #region Timers & Time Management
-        // Timers for the game loop, match clock, and time management
         private DispatcherTimer Game_Loop;
         private DispatcherTimer gameClock;
         private readonly TimeManagement timeMangment;
         #endregion
         #region Online & Networking
-        // Online state, SignalR connection, room details, and player color
         private readonly bool IsOnlineGame = false;
         private readonly HubConnection? _hubConnection;
         private readonly string? _roomCode;
         private readonly string _myColor = "";
-        // Flag to check if the current move is coming from the network to prevent infinite loops
         private bool _isReceivingNetworkMove = false;
         #endregion
 
         bool Isfreind = false;
         bool isComputer=false;
 
-
-
         bool isCapture = false;
 
-
-
         ChessHistoryManager historyManager;
-        ChessHistoryManager historyManager2;
 
+        ChessHistoryManager historyManagerEvents;
 
-        bool yala=false;
-
+        bool a7a = false;
+        Player a7ad;
+        bool gamestop=false;
+        private bool _isMatchSavedToBackend = false;
         public MainPage(int Minutes,int boardNumber,bool isOnlineGame,AILevel Ailevel = AILevel.None,HubConnection? hubConnection = null,
             string? roomCode = null,
             string myColor = "",bool isCoach = false,bool isFreind = false)
@@ -87,25 +79,20 @@ namespace chess
             #region Components & Dependencies Initialization
             InitializeComponent();
             SoundService.Initialize();
-            // Assigning parameters to internal fields
             this.Ailevel = Ailevel;
             this.IsOnlineGame = isOnlineGame;
-            historyManager = new (); 
-            historyManager2 = new ();
+            historyManager = new ();
+            historyManagerEvents = new ();
             SetEvalBar(0.5);
 
             this.Isfreind = isFreind;
-            // Online Injection
             this._hubConnection = hubConnection;
             this._roomCode = roomCode;
             this._myColor = myColor;
 
-
-            // Instantiate UI elements and core game mechanics
             boardOverlay = new();
             evaluationBar = new();
             timeMangment = new(Minutes);
-
 
             if(isCoach||Ailevel!=AILevel.None)
             {
@@ -114,15 +101,11 @@ namespace chess
 
             boardUI = new(ChessCanvas,boardNumber, _myColor, isComputer, historyManager, Isfreind);
 
-            game = new(new ChessGame(),historyManager2);
+            game = new(new ChessGame(), historyManagerEvents);
 
             boardUI.SetGame(game);
 
-
             crosshairControl = new(ChessCanvas);
-
-
-
 
             if(!isCoach)
             {
@@ -132,7 +115,7 @@ namespace chess
             {
                 EvalBarGrid.Visibility = Visibility.Collapsed;
             }
-           
+
             if (!IsOnlineGame)
             {
                 LiveMatchBadge.Visibility = Visibility.Collapsed;
@@ -141,7 +124,6 @@ namespace chess
 
             string baseDirectory = AppContext.BaseDirectory;
 
-           
             string stockfishPath = System.IO.Path.Combine(
                 baseDirectory,
                 "Infrastructure",
@@ -150,7 +132,6 @@ namespace chess
                 "stockfish.exe"
             );
 
-            // Initialize Stockfish instances and AI services
             Playingstockfish = new(stockfishPath);
             Analsisstockfish = new(stockfishPath);
             Calculate = new(stockfishPath);
@@ -158,12 +139,10 @@ namespace chess
             Ai = new(boardUI, Player.Black);
 
             this.IsCoach = isCoach;
-            
 
             AIService = new(Ai, Playingstockfish);
             #endregion
             #region Event Subscriptions & Listeners
-            // Subscribe to UI and board events
             boardUI.MoveResult += BoardUI_MoveResult;
             boardUI.Calculate += Calaculate_Eval;
             game.OnCheckDetected += Board_OnCheck;
@@ -173,18 +152,18 @@ namespace chess
             boardUI.IsEatMove += BoardUI_IsEatMove;
             boardUI.MoveAi += BoardUI_MoveAi;
 
-            // Register Online Listeners if it's an online game
             if (this.IsOnlineGame && _hubConnection != null)
             {
                 SetupOnlineListeners();
             }
 
-            // Window Lifecycle Events (Loaded / Unloaded)
             this.Loaded += (s, e) =>
             {
                 var window = Window.GetWindow(this);
                 if (window != null)
                 {
+                    window.MouseDown -= MainWindow_MouseDown;
+                    window.KeyDown -= MainWindow_KeyDown;
                     window.MouseDown += MainWindow_MouseDown;
                     window.KeyDown += MainWindow_KeyDown;
                 }
@@ -192,6 +171,12 @@ namespace chess
 
             this.Unloaded += (s, e) =>
             {
+                var window = Window.GetWindow(this);
+                if (window != null)
+                {
+                    window.MouseDown -= MainWindow_MouseDown;
+                    window.KeyDown -= MainWindow_KeyDown;
+                }
                 try
                 {
                     Playingstockfish?.Dispose();
@@ -207,7 +192,6 @@ namespace chess
             };
             #endregion
             #region Timers & Game Startup
-            // Initialize and start game loops and clocks
             SetupGameLoop();
             SetupGameClock();
             InitializeTimersUI();
@@ -220,34 +204,32 @@ namespace chess
         {
             if (_hubConnection == null) return;
 
-           
             _hubConnection.On<ChessMoveDto>("ReceiveMove", (move) =>
             {
                 Dispatcher.Invoke(() =>
                 {
                     if (move == null) return;
 
-                   
                     _isReceivingNetworkMove = true;
 
                     try
                     {
-                       
+
                         boardUI.TryMove(move.From, move.To,"", false);
                     }
                     finally
                     {
-                       
+
                         _isReceivingNetworkMove = false;
                     }
                 });
             });
 
-          
             _hubConnection.On("PlayerDisconnected", () =>
             {
                 Dispatcher.Invoke(() =>
                 {
+                    SaveMatchToBackend("Win");
                     MessageBox.Show("Opponent disconnected!", "Game Over", MessageBoxButton.OK, MessageBoxImage.Warning);
                 });
             });
@@ -271,24 +253,20 @@ namespace chess
         }
         public void DrawArrow(string fromSquare, string toSquare)
         {
-            
+
             Point startPos = ChessCoordinates.SquareToCanvasPixels(fromSquare);
             Point endPos = ChessCoordinates.SquareToCanvasPixels(toSquare);
 
-          
             boardOverlay.SetArrowStart(startPos);
 
-          
             Line newLine = boardOverlay.CreateLine();
             if (newLine != null)
             {
                 boardOverlay.SetCurrentArrow(newLine);
                 OverlayCanvas.Children.Add(newLine);
 
-               
                 boardOverlay.UpdateLine(endPos);
 
-              
                 DrawArrowHead();
                 boardOverlay.Restart();
             }
@@ -298,7 +276,7 @@ namespace chess
 
         private void BoardUI_IsEatMove(string obj)
         {
-           
+
             SoundService.Play("capture.wav");
             isCapture = true;
             AddCapturedPiece(obj);
@@ -309,8 +287,6 @@ namespace chess
             if (!isCapture)
                 SoundService.Play("move.wav");
             isCapture = false;
-
-
 
             string fen = game.GetCurrentFen();
             UpdateEvalBar(fen);
@@ -326,10 +302,43 @@ namespace chess
             crosshairControl.HideCrosshair();
         }
 
-       
         private void Board_OnCheckmate()
         {
             isCheckMateAnimationActive = true;
+
+            Player checkmatedPlayer = game.CurrentPlayer();
+            bool userPlayedBlack = IsOnlineGame && _myColor.Equals("Black", StringComparison.OrdinalIgnoreCase);
+
+            string result;
+            if (userPlayedBlack)
+            {
+                result = (checkmatedPlayer == Player.White) ? "Win" : "Loss";
+            }
+            else
+            {
+                result = (checkmatedPlayer == Player.Black) ? "Win" : "Loss";
+            }
+
+            SaveMatchToBackend(result);
+        }
+
+        private string GetCurrentMatchModeName()
+        {
+            if (IsOnlineGame)
+                return "Online";
+            if (isComputer)
+                return "VS_AI";
+            return "OfflineWithFriend";
+        }
+
+        private async void SaveMatchToBackend(string result)
+        {
+            if (_isMatchSavedToBackend)
+                return;
+
+            _isMatchSavedToBackend = true;
+            string mode = GetCurrentMatchModeName();
+            await BackendService.Instance.RecordMatchAsync(result, mode);
         }
 
         private void SetupGameLoop()
@@ -357,6 +366,10 @@ namespace chess
             var result = MessageBox.Show("Are you sure you want to quit the game?", "Exit Game", MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (result == MessageBoxResult.Yes)
             {
+                if (!_isMatchSavedToBackend && historyManager.CanUndo)
+                {
+                    SaveMatchToBackend("Loss");
+                }
                 NavigationService?.Navigate(new StartPage());
             }
         }
@@ -367,8 +380,6 @@ namespace chess
             SetFormattingWhite(timeMangment.GetWhiteTime());
         }
 
-
-
         private async void HintAi_Click(object sender, RoutedEventArgs e)
         {
             OverlayCanvas.Children.Clear();
@@ -378,10 +389,9 @@ namespace chess
 
             if (bestmove == "GAME_OVER" || string.IsNullOrEmpty(bestmove))
             {
-              
+
                 return;
             }
-
 
             string from = bestmove.Substring(0, 2);
             string to = bestmove.Substring(2, 2);
@@ -391,19 +401,19 @@ namespace chess
         {
             if (isMoveSuccessful)
             {
-               
+
                 if (!isCapture)
                     SoundService.Play("move.wav");
 
                 isCapture = false;
-                
+
                 if (Ailevel!= AILevel.None)
                 {
 
                     string fen = game.GetCurrentFen();
                     UpdateEvalBar(fen);
 
-                    int thinkingTimeMs = 2000; // 1.2 ثانية
+                    int thinkingTimeMs = 2000;
                     await Task.Delay(thinkingTimeMs);
 
                     AiPlay(Ailevel);
@@ -423,7 +433,7 @@ namespace chess
 
                     if (!string.IsNullOrEmpty(from) && !string.IsNullOrEmpty(to))
                     {
-                      
+
                         SendMoveToOpponent(from, to, null);
                     }
                 }
@@ -434,7 +444,6 @@ namespace chess
         {
             if (Ailevel == AILevel.None && !IsCoach)
                 return;
-
 
             try
             {
@@ -452,19 +461,17 @@ namespace chess
             StockfishAnalysis analysis = await Analsisstockfish.AnalyzePositionAsync(fen, depth: 16);
             SetEvalBar(evaluationBar.UpdateEvalBarFromStockfish(analysis));
         }
-        
 
         private async void Game_Loop_Tick(object? sender, EventArgs e)
         {
             crosshairControl.HideCrosshair();
-            if (yala)
-            {
-                
-                Player opponent = (game.CurrentPlayer() == Player.White) ? Player.Black : Player.White;
 
-                string? square = boardUI.GetKingSquare(opponent);
+            if (a7a)
+            {
+                string? square = boardUI.GetKingSquare(a7ad);
                 crosshairControl.MovementCrosshair(square);
             }
+
             if (isCheckAnimationActive)
             {
                 string? square = boardUI.GetKingSquare(game.CurrentPlayer());
@@ -476,13 +483,18 @@ namespace chess
                 crosshairControl.MovementCrosshair(square);
                 crosshairControl.MovementArrow(square);
                 gameClock.Stop();
+                gamestop = true;
             }
-          
 
             if (timeMangment.IsTimeOver())
             {
                 StopGame();
-                if (timeMangment.GetWinner() == Player.Black)
+                Player? winner = timeMangment.GetWinner();
+                bool userPlayedBlack = IsOnlineGame && _myColor.Equals("Black", StringComparison.OrdinalIgnoreCase);
+                string matchResult = (userPlayedBlack ? (winner == Player.Black) : (winner == Player.White)) ? "Win" : "Loss";
+                SaveMatchToBackend(matchResult);
+
+                if (winner == Player.Black)
                     MessageBox.Show("Black wins on time!");
                 else
                     MessageBox.Show("White wins on time!");
@@ -537,19 +549,16 @@ namespace chess
         private async void MainWindow_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
 
-
-            boardUI.SetPieceAt(4,2, "P");
         }
 
         private void MainWindow_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
 
-
             if (e.OriginalSource != OverlayCanvas &&
                 !(e.OriginalSource is System.Windows.FrameworkContentElement) &&
                 !OverlayCanvas.IsAncestorOf(e.OriginalSource as System.Windows.DependencyObject))
             {
-                
+
                 return;
             }
 
@@ -558,9 +567,7 @@ namespace chess
                 _isDraggingChessPiece = true;
             }
 
-            
             boardUI.Tile_Click(sender, e);
-            
 
             if (e.MouseDevice.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
             {
@@ -572,10 +579,11 @@ namespace chess
             if (game.IsDraw())
             {
                 gameClock.Stop();
+                SaveMatchToBackend("Draw");
                 MessageBox.Show("The game is a draw!");
                 return;
             }
-          
+
         }
         private void StopGame()
         {
@@ -604,7 +612,7 @@ namespace chess
 
         private void Overlay_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
         {
-            
+
             if (boardOverlay.GetArrowStart() != null && boardOverlay.GetCurrentArrow() != null)
             {
                 Point pos = e.GetPosition(OverlayCanvas);
@@ -614,15 +622,13 @@ namespace chess
 
         private void Overlay_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            
+
             if (e.ChangedButton == MouseButton.Left && _isDraggingChessPiece)
             {
                 _isDraggingChessPiece = false;
 
-               
-             
                 boardUI.Tile_Click(sender, e);
-               
+
                 return;
             }
 
@@ -645,7 +651,7 @@ namespace chess
             Dispatcher.Invoke(() =>
             {
                 double totalHeight = EvalBarBackground.ActualHeight;
-                if (totalHeight <= 0) return; 
+                if (totalHeight <= 0) return;
 
                 double targetHeight = totalHeight * _lastEvalPercent;
                 targetHeight = Math.Max(0, Math.Min(totalHeight, targetHeight));
@@ -668,7 +674,7 @@ namespace chess
         }
         private void EvalBarBackground_SizeChanged(object sender, SizeChangedEventArgs e)
         {
-          
+
             double totalHeight = EvalBarBackground.ActualHeight;
             if (totalHeight <= 0) return;
 
@@ -696,14 +702,17 @@ namespace chess
         }
         private void Undo_Click(object sender, RoutedEventArgs e)
         {
+            if (gamestop)
+                return;
+
+            a7a = false;
+
             move? oldMove = historyManager.PopUndo();
-            
+
             if (oldMove == null)
                 return;
 
-           
             boardUI.MovePieceUI(oldMove.To, oldMove.From);
-          
 
             if (oldMove.IsCapture)
             {
@@ -711,22 +720,50 @@ namespace chess
                 boardUI.SetPieceAt(row, col, oldMove.CapturedPiece);
             }
 
-           
             boardUI.currentPlayer = (boardUI.currentPlayer == Player.White) ? Player.Black : Player.White;
+
+            Dispatcher.InvokeAsync(() =>
+            {
+                move? currentMove = historyManager.PeekUndo();
+
+                if (currentMove != null)
+                {
+                    if (currentMove.IsCheck)
+                    {
+                        a7a = true;
+                        a7ad = currentMove.King;
+                    }
+
+                }
+            }, System.Windows.Threading.DispatcherPriority.Render);
         }
 
         private void Redo_Click(object sender, RoutedEventArgs e)
         {
+            if (gamestop)
+                return;
+
+            a7a = false;
+
             move? oldMove = historyManager.PopRedo();
 
             if (oldMove == null)
                 return;
 
-            
             boardUI.MovePieceUI(oldMove.From, oldMove.To);
 
-           
             boardUI.currentPlayer = (boardUI.currentPlayer == Player.White) ? Player.Black : Player.White;
+
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (oldMove.IsCheck)
+                {
+                    a7a = true;
+                    a7ad = oldMove.King;
+                }
+
+            }, System.Windows.Threading.DispatcherPriority.Render);
         }
     }
 }
+

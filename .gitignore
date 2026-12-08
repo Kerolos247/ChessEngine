@@ -16,6 +16,8 @@
 # Mono auto generated files
 mono_crash.*
 
+chess/Infrastructure/StockfishEngine/Engines/stockfish.exe
+
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/

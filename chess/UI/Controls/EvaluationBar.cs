@@ -32,7 +32,7 @@ namespace chess.UI.Controls
 
         private double NormalizeEval(double eval)
         {
-           
+
             double cp = eval * 100.0;
 
             double winChance = 1.0 / (1.0 + Math.Exp(-0.00368208 * cp));

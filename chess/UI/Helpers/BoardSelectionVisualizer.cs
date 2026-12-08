@@ -44,3 +44,4 @@ namespace chess.UI.Helpers
         }
     }
 }
+

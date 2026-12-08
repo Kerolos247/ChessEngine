@@ -4,8 +4,8 @@
       Background="#1A1A1B" Title="OnlineLobbyPage">
 
     <Grid>
-        <!-- زر للرجوع للقائمة الرئيسية -->
-        <Button Click="Back_Click" HorizontalAlignment="Left" VerticalAlignment="Top" 
+
+        <Button Command="{Binding BackCommand}" HorizontalAlignment="Left" VerticalAlignment="Top"
                 Margin="30" Background="Transparent" BorderThickness="0" Cursor="Hand">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="⬅" Foreground="#A0A0A0" FontSize="20" Margin="0,0,8,0"/>
@@ -14,15 +14,15 @@
         </Button>
 
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="Play Online" Foreground="White" FontSize="36" FontWeight="Bold" 
+            <TextBlock Text="Play Online" Foreground="White" FontSize="36" FontWeight="Bold"
                        HorizontalAlignment="Center" Margin="0,0,0,10"/>
 
-            <TextBlock Text="Choose how you want to start the match" Foreground="#A0A0A0" FontSize="16" 
+            <TextBlock Text="Choose how you want to start the match" Foreground="#A0A0A0" FontSize="16"
                        HorizontalAlignment="Center" Margin="0,0,0,40"/>
 
             <UniformGrid Columns="2" Width="600" Height="200">
-                <!-- Create Room Button -->
-                <Button Click="CreateRoom_Click" Margin="15" Background="#262421" BorderThickness="0" Cursor="Hand">
+
+                <Button Command="{Binding CreateRoomCommand}" Margin="15" Background="#262421" BorderThickness="0" Cursor="Hand">
                     <StackPanel>
                         <TextBlock Text="➕" FontSize="44" HorizontalAlignment="Center"/>
                         <TextBlock Text="Create Room" Foreground="White" FontSize="20" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center"/>
@@ -30,8 +30,7 @@
                     </StackPanel>
                 </Button>
 
-                <!-- Join Room Button -->
-                <Button Click="JoinRoom_Click" Margin="15" Background="#262421" BorderThickness="0" Cursor="Hand">
+                <Button Command="{Binding JoinRoomCommand}" Margin="15" Background="#262421" BorderThickness="0" Cursor="Hand">
                     <StackPanel>
                         <TextBlock Text="🔗" FontSize="44" HorizontalAlignment="Center"/>
                         <TextBlock Text="Join Room" Foreground="White" FontSize="20" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center"/>
@@ -41,7 +40,6 @@
             </UniformGrid>
         </StackPanel>
 
-        <!-- Frame داخلي للتنقل لخُطوة توليد/إدخال الكود -->
         <Frame x:Name="LobbyFrame" NavigationUIVisibility="Hidden"/>
     </Grid>
 </Page>

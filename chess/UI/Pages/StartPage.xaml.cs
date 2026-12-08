@@ -1,5 +1,6 @@
-﻿using System.Windows;
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
+using chess.UI.Pages;
+using chess.ViewModels;
 
 namespace chess
 {
@@ -8,23 +9,20 @@ namespace chess
         public StartPage()
         {
             InitializeComponent();
-        }
-
-        private void Play_Click(object sender, RoutedEventArgs e)
-        {
-          
-            //ContentFrame.Navigate(new PlayPage());
-            this.NavigationService.Navigate(new PlayPage());
-        }
-
-        private void Profile_Click(object sender, RoutedEventArgs e)
-        {
-            // مثال: ContentFrame.Navigate(new ProfilePage());
-        }
-
-        private void Puzzles_Click(object sender, RoutedEventArgs e)
-        {
-            // مثال: ContentFrame.Navigate(new PuzzlesPage());
+            DataContext = new StartViewModel(
+                navigateToPlay: () =>
+                {
+                    this.NavigationService?.Navigate(new PlayPage());
+                },
+                navigateToProfile: () =>
+                {
+                    ContentFrame.Navigate(new UserDashboardPage());
+                },
+                navigateToPuzzles: () =>
+                {
+                    ContentFrame.Navigate(new PuzzlePage());
+                });
+            ContentFrame.Navigate(new UserDashboardPage());
         }
     }
 }

@@ -1,94 +1,76 @@
-﻿using chess.Enum;
-using Microsoft.AspNetCore.SignalR.Client;
-using System;
-using System.Threading.Tasks;
+using chess.Enum;
+using chess.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
 
 namespace chess.UI.Pages
 {
-    /// <summary>
-    /// Interaction logic for CreateRoomPage.xaml
-    /// </summary>
     public partial class CreateRoomPage : Page
     {
-        private string _generatedCode = string.Empty;
-        private HubConnection? _hubConnection;
-
-        // غير الـ URL حسب المنفذ (Port) الشغال عندك في الـ Backend
-        private const string BackendUrl = "http://localhost:5000/gameHub";
+        private readonly CreateRoomViewModel _viewModel;
+        private bool _isInitialized;
 
         public CreateRoomPage()
         {
             InitializeComponent();
-            InitRoomAsync();
-        }
-
-        private async void InitRoomAsync()
-        {
-            try
-            {
-                // 1. إعداد وتشكيل الاتصال مع SignalR Hub
-                _hubConnection = new HubConnectionBuilder()
-                    .WithUrl(BackendUrl)
-                    .WithAutomaticReconnect()
-                    .Build();
-
-                // 2. الاستماع لحدث بدء اللعبة من السيرفر (لما اللاعب الثاني يعمل Join)
-                _hubConnection.On("GameStarted", () =>
+            _viewModel = new CreateRoomViewModel(
+                navigateToGame: (hubConnection, roomCode) =>
                 {
-                    Dispatcher.Invoke(() =>
+                    NavigationService?.Navigate(new MainPage(
+                        Minutes: 10,
+                        boardNumber: 1,
+                        isOnlineGame: true,
+                        Ailevel: AILevel.None,
+                        hubConnection: hubConnection,
+                        roomCode: roomCode,
+                        myColor: "White"
+                    ));
+                },
+                navigateToLogin: () =>
+                {
+                    NavigationService?.Navigate(new LoginPage());
+                },
+                navigateBack: () =>
+                {
+                    if (NavigationService?.CanGoBack == true)
                     {
-                        // الانتقال فوراً لصفحة MainPage وتمرير جميع القيم المطلوبة للـ Host (اللون الأبيض)
-                        NavigationService?.Navigate(new MainPage(
-                            Minutes: 10,
-                            boardNumber: 1,
-                            isOnlineGame: true, // 👈 هنا التعديل: i صغيرة بدل I كبيرة
-                            Ailevel: AILevel.None,
-                            hubConnection: _hubConnection,
-                            roomCode: _generatedCode,
-                            myColor: "White"
-                        ));
-                    });
+                        NavigationService.GoBack();
+                    }
+                },
+                showWarning: (message, title) =>
+                {
+                    MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                },
+                showError: (message, title) =>
+                {
+                    MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+                },
+                copyToClipboard: code =>
+                {
+                    Clipboard.SetText(code);
+                },
+                dispatch: action =>
+                {
+                    Dispatcher.Invoke(action);
+                },
+                dispatchAsync: async func =>
+                {
+                    await Dispatcher.InvokeAsync(func).Task.Unwrap();
                 });
 
-                // 3. بدء الاتصال بالسيرفر
-                await _hubConnection.StartAsync();
-
-                // 4. استدعاء الميثود CreateRoom في الـ Hub للحصول على كود الغرفة
-                _generatedCode = await _hubConnection.InvokeAsync<string>("CreateRoom");
-
-                // 5. عرض الكود في الشاشة
-                TxtRoomCode.Text = _generatedCode;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Connection error: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            DataContext = _viewModel;
+            Loaded += CreateRoomPage_Loaded;
         }
 
-        private void CopyCode_Click(object sender, RoutedEventArgs e)
+        private async void CreateRoomPage_Loaded(object sender, RoutedEventArgs e)
         {
-            if (!string.IsNullOrEmpty(_generatedCode))
+            if (_isInitialized)
             {
-                Clipboard.SetText(_generatedCode);
-                TxtCopyBtn.Text = "Copied! ✓";
-            }
-        }
-
-        private async void Back_Click(object sender, RoutedEventArgs e)
-        {
-            // غلق الاتصال بالسيرفر عند إلغاء الغرفة والرجوع
-            if (_hubConnection != null)
-            {
-                await _hubConnection.StopAsync();
-                await _hubConnection.DisposeAsync();
+                return;
             }
 
-            if (NavigationService?.CanGoBack == true)
-            {
-                NavigationService.GoBack();
-            }
+            _isInitialized = true;
+            await _viewModel.InitializeRoomAsync();
         }
     }
 }

@@ -5,34 +5,43 @@
 
     <Grid>
         <StackPanel x:Name="MainMenu" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="اختر نمط اللعب" Foreground="White" FontSize="32" FontWeight="Bold" 
+            <StackPanel.Style>
+                <Style TargetType="{x:Type StackPanel}">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMainMenuVisible}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+
+            <TextBlock Text="اختر نمط اللعب" Foreground="White" FontSize="32" FontWeight="Bold"
                        HorizontalAlignment="Center" Margin="0,0,0,40"/>
 
-            <!-- تم تعديل عرض الـ UniformGrid والأعمدة إلى 4 ليستوعب الزر الجديد بشكل متناسق -->
             <UniformGrid Columns="4" Width="900" Height="200">
-                <Button Click="PlayBot_Click" Margin="10" Background="#262421" BorderThickness="0">
+                <Button Command="{Binding PlayBotCommand}" Margin="10" Background="#262421" BorderThickness="0">
                     <StackPanel>
                         <TextBlock Text="🤖" FontSize="40" HorizontalAlignment="Center"/>
                         <TextBlock Text="Play vs Bot" Foreground="White" FontSize="18" Margin="5"/>
                     </StackPanel>
                 </Button>
 
-                <Button Click="PlayFriend_Click" Margin="10" Background="#262421" BorderThickness="0">
+                <Button Command="{Binding PlayFriendCommand}" Margin="10" Background="#262421" BorderThickness="0">
                     <StackPanel>
                         <TextBlock Text="👥" FontSize="40" HorizontalAlignment="Center"/>
                         <TextBlock Text="Friend Offline" Foreground="White" FontSize="18" Margin="5"/>
                     </StackPanel>
                 </Button>
 
-                <Button Click="PlayCoach_Click" Margin="10" Background="#262421" BorderThickness="0">
+                <Button Command="{Binding PlayCoachCommand}" Margin="10" Background="#262421" BorderThickness="0">
                     <StackPanel>
                         <TextBlock Text="🎓" FontSize="40" HorizontalAlignment="Center"/>
                         <TextBlock Text="Play Coach" Foreground="White" FontSize="18" Margin="5"/>
                     </StackPanel>
                 </Button>
 
-                <!-- الزر الجديد: Play Online -->
-                <Button Click="PlayOnline_Click" Margin="10" Background="#262421" BorderThickness="0">
+                <Button Command="{Binding PlayOnlineCommand}" Margin="10" Background="#262421" BorderThickness="0">
                     <StackPanel>
                         <TextBlock Text="🌐" FontSize="40" HorizontalAlignment="Center"/>
                         <TextBlock Text="Play Online" Foreground="White" FontSize="18" Margin="5"/>

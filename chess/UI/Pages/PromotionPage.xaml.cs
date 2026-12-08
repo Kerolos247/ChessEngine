@@ -1,24 +1,22 @@
 ﻿using System.Windows;
-using System.Windows.Controls;
+using chess.ViewModels;
 
 namespace chess.UI.Controls
 {
     public partial class PromotionWindow : Window
     {
-        public char SelectedPiece { get; private set; } = 'Q';
+        private readonly PromotionViewModel _viewModel;
+
+        public char SelectedPiece => _viewModel.SelectedPiece;
 
         public PromotionWindow()
         {
             InitializeComponent();
-        }
-
-        private void Piece_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button btn && btn.Tag is string pieceStr)
+            _viewModel = new PromotionViewModel(_ =>
             {
-                SelectedPiece = pieceStr[0];
-                DialogResult = true; // يُغلق النافذة ويُرجع true لـ ShowDialog()
-            }
+                DialogResult = true;
+            });
+            DataContext = _viewModel;
         }
     }
 }

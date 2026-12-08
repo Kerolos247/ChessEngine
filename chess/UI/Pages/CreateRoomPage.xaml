@@ -4,8 +4,8 @@
       Background="#1A1A1B" Title="CreateRoomPage">
 
     <Grid>
-        <!-- زر الرجوع / إلغاء الغرفة -->
-        <Button Click="Back_Click" HorizontalAlignment="Left" VerticalAlignment="Top" 
+
+        <Button Command="{Binding BackCommand}" HorizontalAlignment="Left" VerticalAlignment="Top"
                 Margin="30" Background="Transparent" BorderThickness="0" Cursor="Hand">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="⬅" Foreground="#A0A0A0" FontSize="20" Margin="0,0,8,0"/>
@@ -15,13 +15,12 @@
 
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="500">
 
-            <TextBlock Text="Room Created!" Foreground="White" FontSize="32" FontWeight="Bold" 
+            <TextBlock Text="Room Created!" Foreground="White" FontSize="32" FontWeight="Bold"
                        HorizontalAlignment="Center" Margin="0,0,0,10"/>
 
-            <TextBlock Text="Share this code with your friend to start playing:" 
+            <TextBlock Text="Share this code with your friend to start playing:"
                        Foreground="#A0A0A0" FontSize="16" HorizontalAlignment="Center" Margin="0,0,0,30"/>
 
-            <!-- Box عرض الكود وزر الكوبي -->
             <Border Background="#262421" CornerRadius="12" Padding="20" Margin="0,0,0,40">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -29,24 +28,22 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- تم إزالة CharacterSpacing لتفادي الخطأ -->
-                    <TextBlock x:Name="TxtRoomCode" Text="------" Foreground="#81B64C" FontSize="36" 
+                    <TextBlock x:Name="TxtRoomCode" Text="{Binding RoomCode}" Foreground="#81B64C" FontSize="36"
                                FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
 
-                    <Button Grid.Column="1" Click="CopyCode_Click" Background="#363431" BorderThickness="0" 
+                    <Button Grid.Column="1" Command="{Binding CopyCodeCommand}" Background="#363431" BorderThickness="0"
                             Padding="15,10" Margin="10,0,0,0" Cursor="Hand">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="📋" FontSize="18" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="TxtCopyBtn" Text="Copy" Foreground="White" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtCopyBtn" Text="{Binding CopyButtonText}" Foreground="White" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </Grid>
             </Border>
 
-            <!-- Waiting Indicator -->
             <Border Background="#202021" CornerRadius="8" Padding="15" HorizontalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
-                    <!-- أيقونة التحميل / الانتظار -->
+
                     <TextBlock Text="⏳" FontSize="22" VerticalAlignment="Center" Margin="0,0,12,0"/>
 
                     <StackPanel VerticalAlignment="Center">

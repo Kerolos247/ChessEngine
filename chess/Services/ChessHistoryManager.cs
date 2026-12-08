@@ -6,7 +6,6 @@ namespace chess.Services
 {
     public class ChessHistoryManager
     {
-        // استخدام الـ custom move model بتاعك
         private readonly Stack<move> _historyStack = new();
         private readonly Stack<move> _redoStack = new();
 
@@ -32,10 +31,15 @@ namespace chess.Services
             if (!CanUndo) return null;
 
             var moveModel = _historyStack.Pop();
-           
+
             return moveModel;
         }
 
+        public move? PeekUndo()
+        {
+            if (!CanUndo) return null;
+            return _historyStack.Peek();
+        }
         public move? PopRedo()
         {
             if (!CanRedo) return null;

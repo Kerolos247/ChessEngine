@@ -36,3 +36,4 @@ namespace chess.Core
         }
     }
 }
+

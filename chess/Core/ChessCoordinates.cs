@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Shapes;
 using System.Windows.Controls;
-using System.Drawing; // محتفظين بها إذا كنت تحتاجها لأمور أخرى
+using System.Drawing;
 using ChessDotNet;
 
 namespace chess.Core
@@ -24,20 +24,15 @@ namespace chess.Core
             return (row, col);
         }
 
-        // تم تعديل نوع الإرجاع وتحديد البنية التابعة لـ WPF بدقة لمنع الخطأ
         public static System.Windows.Point SquareToCanvasPixels(string square)
         {
-            // استخدام الدالة القديمة الخاصة بك لجلب الصف والعمود
             var (row, col) = FromSquare(square);
 
-            // مساحة رقعتك 500 بكسل، مقسمة على 8 مربعات
             double tileSize = 62.5;
 
-            // حساب النقطة في منتصف المربع تماماً بالبكسل
             double x = (col * tileSize) + (tileSize / 2);
             double y = (row * tileSize) + (tileSize / 2);
 
-            // استخدام النوع المباشر لـ WPF الذي يقبل الـ double
             return new System.Windows.Point(x, y);
         }
 

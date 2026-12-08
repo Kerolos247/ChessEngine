@@ -5,19 +5,18 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
 
-    <!-- خلفية تظليل كاملة -->
     <Border Background="#A0000000" CornerRadius="12">
         <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
             <Border Background="#2C2C2C" CornerRadius="12" Padding="20" BorderBrush="#444" BorderThickness="2">
                 <StackPanel>
-                    <TextBlock Text="اختر قطعة الترقية" Foreground="White" 
+                    <TextBlock Text="اختر قطعة الترقية" Foreground="White"
                                FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,15"/>
 
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="♕ Queen" Click="Piece_Click" Tag="Q" Margin="5" Width="70" Height="50" FontSize="14" Background="#3D3D3D" Foreground="White"/>
-                        <Button Content="♖ Rook" Click="Piece_Click" Tag="R" Margin="5" Width="70" Height="50" FontSize="14" Background="#3D3D3D" Foreground="White"/>
-                        <Button Content="♗ Bishop" Click="Piece_Click" Tag="B" Margin="5" Width="70" Height="50" FontSize="14" Background="#3D3D3D" Foreground="White"/>
-                        <Button Content="♘ Knight" Click="Piece_Click" Tag="N" Margin="5" Width="70" Height="50" FontSize="14" Background="#3D3D3D" Foreground="White"/>
+                        <Button Content="♕ Queen" Command="{Binding SelectPieceCommand}" CommandParameter="Q" Margin="5" Width="70" Height="50" FontSize="14" Background="#3D3D3D" Foreground="White"/>
+                        <Button Content="♖ Rook" Command="{Binding SelectPieceCommand}" CommandParameter="R" Margin="5" Width="70" Height="50" FontSize="14" Background="#3D3D3D" Foreground="White"/>
+                        <Button Content="♗ Bishop" Command="{Binding SelectPieceCommand}" CommandParameter="B" Margin="5" Width="70" Height="50" FontSize="14" Background="#3D3D3D" Foreground="White"/>
+                        <Button Content="♘ Knight" Command="{Binding SelectPieceCommand}" CommandParameter="N" Margin="5" Width="70" Height="50" FontSize="14" Background="#3D3D3D" Foreground="White"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

@@ -13,7 +13,6 @@ namespace chess.UI.Effects
         private const int ArrowYOffset = 10;
         private const int CrosshairMaxOffset = 5;
 
-        // ===== Added constants only =====
         private const int InitialOffset = 1;
         private const int ArrowResetPosition = -30;
         private const int ArrowStep = 20;
@@ -90,3 +89,4 @@ namespace chess.UI.Effects
         }
     }
 }
+

@@ -40,7 +40,6 @@ namespace chess.Core
         public bool IsTimeOver()
             => whiteTime <= 0 || blackTime <= 0;
 
-
         public Player? GetWinner()
         {
             if (whiteTime <= 0)
@@ -51,9 +50,6 @@ namespace chess.Core
             return null;
         }
 
-
-
-
-
     }
 }
+

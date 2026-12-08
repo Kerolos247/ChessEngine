@@ -1,5 +1,5 @@
 ﻿using System.Windows;
-using System.Windows.Controls; 
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
@@ -56,21 +56,17 @@ namespace chess.UI.Controls
 
             double gridSize = 60;
 
-
             double Center(double val) => (Math.Floor(val / gridSize) * gridSize) + (gridSize / 2);
-
 
             double x1 = Center(currentArrow.X1);
             double y1 = Center(currentArrow.Y1);
             double x2 = Center(currentArrow.X2);
             double y2 = Center(currentArrow.Y2);
 
-
             double angle = Math.Atan2(y2 - y1, x2 - x1);
 
             double length = 15;
             double angleOffset = Math.PI / 6;
-
 
             Point p1 = new Point(
                 x2 - length * Math.Cos(angle - angleOffset),
@@ -79,7 +75,6 @@ namespace chess.UI.Controls
             Point p2 = new Point(
                 x2 - length * Math.Cos(angle + angleOffset),
                 y2 - length * Math.Sin(angle + angleOffset));
-
 
             Polygon arrowHead = new Polygon
             {
@@ -92,7 +87,6 @@ namespace chess.UI.Controls
                     p2
                 }
             };
-
 
             currentArrow.X1 = x1;
             currentArrow.Y1 = y1;
@@ -110,3 +104,4 @@ namespace chess.UI.Controls
         public Line? GetCurrentArrow() => currentArrow;
     }
 }
+
