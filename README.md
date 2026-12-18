@@ -1,3 +1,4 @@
+```markdown
 # ♟️ Grandmaster Desktop — WPF Chess Engine & Multiplayer Client
 
 ![.NET 9](https://img.shields.io/badge/.NET%209-WPF-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
@@ -7,6 +8,8 @@
 ![Stockfish](https://img.shields.io/badge/Engine-Stockfish%20UCI-2E2E4D?style=for-the-badge)
 
 A modern Windows desktop chess application built with **.NET 9 WPF** and **C#**, combining a custom search-based chess AI engine, **Stockfish UCI** integration, interactive tactical puzzles, and real-time online multiplayer powered by **SignalR** — structured cleanly using the **MVVM** architectural pattern.
+
+🎥 **[Watch AI Coach Mode Demo](https://drive.google.com/file/d/1IEyeWMNbMF2rpGIPTdAraFKPLOJUeinc/view?usp=drive_link)**
 
 ---
 
@@ -90,7 +93,7 @@ ChessEngine/
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/Kerolos247/ChessEngine.git
+git clone [https://github.com/Kerolos247/ChessEngine.git](https://github.com/Kerolos247/ChessEngine.git)
 cd ChessEngine
 ```
 
@@ -124,3 +127,5 @@ Or open `chess.sln` in **Visual Studio 2022** and press **F5**.
 | **AI & Chess Engine** | Custom C# Engine (Minimax, Alpha-Beta, Quiescence, SEE, PSTs), Stockfish UCI, `ChessDotNet` / `ChessDotNetCore` |
 | **Real-Time & Networking** | `Microsoft.AspNetCore.SignalR.Client`, `HttpClient` + `System.Text.Json`, JWT Bearer Auth |
 | **Audio & Assets** | `System.Media.SoundPlayer`, `NAudio`, Embedded WPF Pack URI Resources (`Images/*.png`) & Output Content (`Sounds/*.wav`) |
+
+```
