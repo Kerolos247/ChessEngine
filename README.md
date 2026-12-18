@@ -10,6 +10,8 @@ A modern Windows desktop chess application built with **.NET 9 WPF** and **C#**,
 
 🎥 **[Watch AI Coach Mode Demo](https://drive.google.com/file/d/1Z9jmP-ohFq7QN2xMa-0PdEneo0VJZEGT/view?usp=drive_link)**
 🧩 **[Watch Interactive Puzzles Demo](https://drive.google.com/file/d/1MICBsU2FuzDIZeCoUNxPLQfyqD6FPnrW/view?usp=drive_link)**
+🌐 **[Watch Real-Time Gameplay Demo](https://drive.google.com/file/d/1awvxAaUxd_51NbyxgjyDpj03w9swuWXf/view?usp=drive_link)**
+
 
 ---
 
