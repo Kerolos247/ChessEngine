@@ -8,7 +8,7 @@
 
 A modern Windows desktop chess application built with **.NET 9 WPF** and **C#**, combining a custom search-based chess AI engine, **Stockfish UCI** integration, interactive tactical puzzles, and real-time online multiplayer powered by **SignalR** — structured cleanly using the **MVVM** architectural pattern.
 
-
+🎥 **[Watch AI Coach Mode Demo](https://drive.google.com/file/d/1Z9jmP-ohFq7QN2xMa-0PdEneo0VJZEGT/view?usp=drive_link)**
 🧩 **[Watch Interactive Puzzles Demo](https://drive.google.com/file/d/1MICBsU2FuzDIZeCoUNxPLQfyqD6FPnrW/view?usp=drive_link)**
 
 ---
