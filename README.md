@@ -1,4 +1,4 @@
-# ♟️ Grandmaster Desktop — WPF Chess Engine & Multiplayer Client
+ # ♟️ Grandmaster Desktop — WPF Chess Engine & Multiplayer Client
 
 ![.NET 9](https://img.shields.io/badge/.NET%209-WPF-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
 ![C#](https://img.shields.io/badge/C%23-13-239120?style=for-the-badge&logo=csharp&logoColor=white)
@@ -7,6 +7,11 @@
 ![Stockfish](https://img.shields.io/badge/Engine-Stockfish%20UCI-2E2E4D?style=for-the-badge)
 
 A modern Windows desktop chess application built with **.NET 9 WPF** and **C#**, combining a custom search-based chess AI engine, **Stockfish UCI** integration, interactive tactical puzzles, and real-time online multiplayer powered by **SignalR** — structured cleanly using the **MVVM** architectural pattern.
+
+🎥 **[Watch AI Coach Mode Demo](https://drive.google.com/file/d/1Z9jmP-ohFq7QN2xMa-0PdEneo0VJZEGT/view?usp=drive_link)**
+🧩 **[Watch Interactive Puzzles Demo](https://drive.google.com/file/d/1MICBsU2FuzDIZeCoUNxPLQfyqD6FPnrW/view?usp=drive_link)**
+🌐 **[Watch Real-Time Gameplay Demo](https://drive.google.com/file/d/1awvxAaUxd_51NbyxgjyDpj03w9swuWXf/view?usp=drive_link)**
+
 
 ---
 
@@ -123,4 +128,4 @@ Or open `chess.sln` in **Visual Studio 2022** and press **F5**.
 | **Architecture** | MVVM via [`CommunityToolkit.Mvvm`](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/) (`8.4.2`) |
 | **AI & Chess Engine** | Custom C# Engine (Minimax, Alpha-Beta, Quiescence, SEE, PSTs), Stockfish UCI, `ChessDotNet` / `ChessDotNetCore` |
 | **Real-Time & Networking** | `Microsoft.AspNetCore.SignalR.Client`, `HttpClient` + `System.Text.Json`, JWT Bearer Auth |
-| **Audio & Assets** | `System.Media.SoundPlayer`, `NAudio`, Embedded WPF Pack URI Resources (`Images/*.png`) & Output Content (`Sounds/*.wav`) |
+| **Audio & Assets** | `System.Media.SoundPlayer`, `NAudio`, Embedded WPF Pack URI Resources (`Images/*.png`) & Output Content (`Sounds/*.wav`) | نفس الشغل بالظبط بالظبط بدون اي تعديل فقط حط فيديو بتاع aicoach في الوصف فقط وابعتهولي كامل صفحه واحده
