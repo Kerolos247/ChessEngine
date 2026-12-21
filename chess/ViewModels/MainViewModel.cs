@@ -10,6 +10,7 @@ using chess.Core;
 using chess.Enum;
 using chess.Models;
 using chess.Services;
+using System.Windows;
 
 namespace chess.ViewModels
 {
@@ -149,10 +150,19 @@ namespace chess.ViewModels
 
             _hubConnection.On("PlayerDisconnected", () =>
             {
-                _dispatch(() =>
+                _dispatch(async () =>
                 {
+                    if (IsGameStopped)
+                    {
+                        return;
+                    }
+
+                    _stopTimers();
+                    IsGameStopped = true;
                     SaveMatchToBackend("Win");
-                    _showWarning("Opponent disconnected!", "Game Over");
+                    await CleanupOnlineConnectionAsync();
+                    _showInfo("Opponent disconnected. You win!");
+                    _navigateToStart();
                 });
             });
         }
@@ -307,13 +317,15 @@ namespace chess.ViewModels
         }
 
         [RelayCommand]
-        private void LeaveMatch()
+        private async Task LeaveMatch()
         {
             if (_confirmQuit("Are you sure you want to quit the game?", "Exit Game"))
             {
+                await CleanupOnlineConnectionAsync();
                 if (!_isMatchSavedToBackend && _canUndo())
                 {
                     SaveMatchToBackend("Loss");
+                    
                 }
 
                 _navigateToStart();
